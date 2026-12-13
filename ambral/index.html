@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Account Digital Twin &amp; Silent Churn Simulator — Prototype for Ambral Cortex</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --line: #e2e8f0;
+      --cortex: #2563eb;
+      --cortex-soft: #dbeafe;
+      --ok: #059669;
+      --ok-soft: #d1fae5;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --risk: #dc2626;
+      --risk-soft: #fee2e2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 18px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--cortex);
+      background: var(--cortex-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 700px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    button:hover { background: var(--surface-alt); border-color: #cbd5e1; }
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+    button.primary:hover { background: #1e293b; }
+
+    /* Scenario tabs */
+    .scenarios {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+
+    .sc-label {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      color: var(--subtle);
+      margin-right: 4px;
+    }
+
+    .sc-btn {
+      font-size: 12.5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .sc-btn.active {
+      background: var(--cortex);
+      color: #ffffff;
+      border-color: var(--cortex);
+    }
+
+    /* Controls */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin-bottom: 16px;
+    }
+
+    .ctrl label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .ctrl label span {
+      font-family: var(--mono);
+      color: var(--cortex);
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+    }
+
+    .ctrl .hint {
+      font-size: 11.5px;
+      color: var(--subtle);
+      margin-top: 3px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cortex);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Main visual arena */
+    .stage {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card.cortex-card {
+      border-color: #bfdbfe;
+    }
+
+    .card-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #fafafa;
+    }
+
+    .card.cortex-card .card-head {
+      background: #eff6ff;
+      border-bottom-color: #dbeafe;
+    }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .pill.risk { background: var(--risk-soft); color: var(--risk); }
+    .pill.info { background: var(--cortex-soft); color: var(--cortex); }
+
+    #twinCanvas {
+      width: 100%;
+      height: 330px;
+      display: block;
+      background: #ffffff;
+    }
+
+    /* Event Feed (right column) */
+    .feed-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 330px;
+      overflow-y: auto;
+      background: #fcfcfd;
+      flex: 1;
+    }
+
+    .ev {
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--subtle);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .ev.pending { opacity: 0.35; }
+    .ev.risk { border-left-color: var(--risk); }
+    .ev.expand { border-left-color: var(--ok); }
+    .ev.action { border-left-color: var(--cortex); background: #f8fbff; }
+
+    .ev-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--subtle);
+      margin-bottom: 3px;
+    }
+
+    .ev-src {
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .ev-msg {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* Comparison strip */
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .outcome-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 15px 18px;
+    }
+
+    .outcome-box.cortex-out {
+      border-color: #bfdbfe;
+      background: linear-gradient(180deg, #f8fbff 0%, #ffffff 60%);
+    }
+
+    .out-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .out-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .out-text {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .kpi-k {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--subtle);
+    }
+
+    .kpi-v {
+      font-size: 17px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .kpi-v.risk { color: var(--risk); }
+    .kpi-v.ok { color: var(--ok); }
+    .kpi-v.cortex { color: var(--cortex); }
+
+    /* Portfolio ROI footer card */
+    .portfolio {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .p-stat {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--bg);
+    }
+
+    .p-stat.hi {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+
+    .p-k {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--subtle);
+    }
+
+    .p-v {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      color: var(--ink);
+    }
+
+    .p-stat.hi .p-v { color: var(--cortex); }
+
+    details {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    details ul {
+      margin: 10px 0 4px;
+      padding-left: 18px;
+    }
+
+    details li { margin-bottom: 4px; }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    footer a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 880px) {
+      .stage, .compare { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="badge">Interactive Prototype · Built for Ambral Cortex</div>
+        <h1>How Enterprise Accounts Churn Silently—While Your CRM Still Says Green</h1>
+        <p class="subtitle">
+          Every enterprise account emits weak signals across CRM, support tickets, product usage, emails,
+          and call transcripts. Scrub or play the 90-day renewal window below to see when a human AM catches
+          the pattern versus an AI Account Digital Twin.
+        </p>
+      </div>
+      <div class="actions">
+        <button id="playBtn" class="primary" type="button">Pause</button>
+        <button id="resetBtn" type="button">Replay 90 Days</button>
+      </div>
+    </header>
+
+    <div class="scenarios" role="tablist" aria-label="Account scenarios">
+      <span class="sc-label">Scenario:</span>
+      <button class="sc-btn active" data-sc="churn" type="button">1. Silent Churn (Champion Left)</button>
+      <button class="sc-btn" data-sc="expansion" type="button">2. Hidden Expansion (Seat Saturation)</button>
+      <button class="sc-btn" data-sc="healthy" type="button">3. Noisy Onboarding (Avoid False Alarm)</button>
+    </div>
+
+    <section class="controls" aria-label="Portfolio and timeline parameters">
+      <div class="ctrl">
+        <label for="daySlider">Renewal Timeline Scrub <span id="dayVal">Day 1 / 90</span></label>
+        <input id="daySlider" type="range" min="1" max="90" step="1" value="1">
+        <div class="hint">Drag to inspect any day before renewal</div>
+      </div>
+      <div class="ctrl">
+        <label for="arrSlider">Average Enterprise Account ARR <span id="arrVal">$180k</span></label>
+        <input id="arrSlider" type="range" min="40" max="300" step="10" value="180">
+        <div class="hint">Scales revenue at stake &amp; expansion impact</div>
+      </div>
+      <div class="ctrl">
+        <label for="acctSlider">Accounts in Portfolio <span id="acctVal">80 accounts</span></label>
+        <input id="acctSlider" type="range" min="20" max="250" step="10" value="80">
+        <div class="hint">Total B2B accounts monitored across the CS/AM team</div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="card cortex-card">
+        <div class="card-head">
+          <div class="card-title">Live Account Digital Twin (5 Signal Channels → Cortex Score)</div>
+          <span class="pill info" id="cortexStatus">Monitoring</span>
+        </div>
+        <canvas id="twinCanvas" width="640" height="330"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Cross-Channel Signal &amp; Action Trace</div>
+          <span class="pill ok" id="crmStatus">Manual CRM: Green</span>
+        </div>
+        <div class="feed-body" id="eventFeed"></div>
+      </div>
+    </section>
+
+    <section class="compare">
+      <div class="outcome-box">
+        <div class="out-head">
+          <div class="out-title">Traditional Human AM (Siloed Tools)</div>
+          <span class="pill risk" id="humanBadge">Reactive</span>
+        </div>
+        <p class="out-text" id="humanNarrative">—</p>
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-k">Detection Day</div>
+            <div class="kpi-v risk" id="humanDay">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-k">Time Left</div>
+            <div class="kpi-v risk" id="humanLeft">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-k">Account Outcome</div>
+            <div class="kpi-v risk" id="humanOutcome">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="outcome-box cortex-out">
+        <div class="out-head">
+          <div class="out-title">With Ambral Cortex (AI Account Manager)</div>
+          <span class="pill info" id="cortexBadge">Autonomous</span>
+        </div>
+        <p class="out-text" id="cortexNarrative">—</p>
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-k">Detection Day</div>
+            <div class="kpi-v cortex" id="cortexDay">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-k">Lead-Time Gain</div>
+            <div class="kpi-v ok" id="leadGain">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-k">Account Outcome</div>
+            <div class="kpi-v ok" id="cortexOutcome">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="portfolio" aria-label="Portfolio level impact">
+      <div class="p-stat">
+        <div class="p-k">Total Portfolio ARR</div>
+        <div class="p-v" id="portArr">$14.4M</div>
+      </div>
+      <div class="p-stat hi">
+        <div class="p-k">Annual Churn Prevented (est.)</div>
+        <div class="p-v" id="portSaved">$0.0M</div>
+      </div>
+      <div class="p-stat hi">
+        <div class="p-k">Expansion Pipeline Surfaced</div>
+        <div class="p-v" id="portExpand">$0.0M</div>
+      </div>
+      <div class="p-stat">
+        <div class="p-k">Net Retention Lift (NRR)</div>
+        <div class="p-v" style="color:var(--ok)" id="portNrr">+0.0%</div>
+      </div>
+    </section>
+
+    <details>
+      <summary>How the digital twin scoring &amp; portfolio estimates work</summary>
+      <ul>
+        <li><strong>Multi-channel synthesis:</strong> Isolated events (a single slow ticket or a quiet week in Slack/email) happen in healthy accounts too. The digital twin combines trajectory signals across <strong>CRM, Support, Product Usage, Email, and Call Transcripts</strong>—flagging risk or expansion only when cross-channel evidence converges.</li>
+        <li><strong>False-alarm discipline (Scenario 3):</strong> High ticket volume paired with rising daily active usage indicates rapid onboarding rather than churn; Cortex suppresses false alarms so human leaders focus on real revenue risk.</li>
+        <li><strong>Illustrative portfolio economics:</strong> Assumes a conservative 12% baseline at-risk ARR rate (with early intervention saving 35% of silent churn) plus 4% net expansion surfaced across under-monitored accounts. In a production embed for Ambral, these parameters wire directly to a prospect's actual NRR and seat count.</li>
+      </ul>
+    </details>
+
+    <footer>
+      <span>Unlisted concept prototype built for Ambral by <strong>Gabriel Neves</strong>.</span>
+      <span>
+        <a href="../index.html">More interactive work</a> ·
+        <a href="mailto:gabrielgdasneves@gmail.com?subject=Ambral%20Cortex%20Interactive%20Explainer">gabrielgdasneves@gmail.com</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const CHANNELS = [
+        { id: "crm",     label: "CRM",         color: "#64748b" },
+        { id: "usage",   label: "Usage / DW",  color: "#2563eb" },
+        { id: "support", label: "Tickets",     color: "#d97706" },
+        { id: "email",   label: "Emails",      color: "#7c3aed" },
+        { id: "calls",   label: "Call Notes",  color: "#0d9488" }
+      ];
+
+      const SCENARIOS = {
+        churn: {
+          name: "Silent Churn",
+          crmLateDay: 82,
+          cortexDetectDay: 29,
+          humanDetectDay: 82,
+          humanNarrative: "CRM stayed 'Green' because nobody updated fields. The AM only learns at Day 82 when procurement emails a non-renewal notice—leaving 8 days to react.",
+          cortexNarrative: "Cortex correlates subtle drops in power-user logins, slower email replies, and two stalled SSO tickets by Day 29—triggering an executive re-engagement playbook 53 days early.",
+          humanOutcome: "Lost (−100%)",
+          cortexOutcome: "Renewed",
+          events: [
+            { day: 8,  ch: "usage",   kind: "risk",   delta: -8,  text: "Weekly active seats drift −14% across analytics team (no alert in CRM)." },
+            { day: 16, ch: "support", kind: "risk",   delta: -12, text: "2 P2 integration tickets sit unresolved for 6 days." },
+            { day: 22, ch: "email",   kind: "risk",   delta: -15, text: "Executive champion stops replying; new VP CC'd asks for contract end date." },
+            { day: 29, ch: "calls",   kind: "action", delta: -14, text: "CORTEX ALERT (Day 29): Multi-channel churn pattern detected (Score 51). Auto-escalates tickets & drafts exec brief for new VP." },
+            { day: 41, ch: "support", kind: "expand", delta: +16, text: "Cortex-guided fix closes SSO bottleneck; usage rebounds on core workflow." },
+            { day: 56, ch: "calls",   kind: "expand", delta: +14, text: "Automated QBR deck aligns new VP on measured ROI; renewal path de-risked." },
+            { day: 82, ch: "crm",     kind: "risk",   delta: 0,   text: "WITHOUT CORTEX: Manual AM finally sees renewal objection 8 days before deadline." }
+          ],
+          scoreAtDay(d, withCortex) {
+            if (!withCortex) {
+              // True underlying health keeps dropping silently
+              if (d < 8) return 86;
+              if (d < 29) return Math.max(48, 86 - (d - 8) * 1.7);
+              return Math.max(18, 50 - (d - 29) * 0.62);
+            }
+            // With Cortex intervention at day 29, health stabilizes and recovers
+            if (d < 8) return 86;
+            if (d <= 29) return Math.max(50, 86 - (d - 8) * 1.7);
+            return Math.min(84, 50 + (d - 29) * 0.72);
+          }
+        },
+        expansion: {
+          name: "Hidden Expansion",
+          crmLateDay: 86,
+          cortexDetectDay: 24,
+          humanDetectDay: 86,
+          humanNarrative: "Seat overages and API limit questions stay buried in support tickets. The AM renews flat at Day 86, leaving a high-margin upsell on the table.",
+          cortexNarrative: "Cortex links 96% seat saturation in the data warehouse with multi-region questions on calls at Day 24, automatically staging an expansion proposal 62 days before renewal.",
+          humanOutcome: "Flat Renewal",
+          cortexOutcome: "+35% Upsell",
+          events: [
+            { day: 9,  ch: "usage",   kind: "expand", delta: +5, text: "Seat utilization climbs from 74% to 93% in EMEA product org." },
+            { day: 17, ch: "support", kind: "expand", delta: +4, text: "3 admins ask about enterprise RBAC and secondary workspace limits." },
+            { day: 24, ch: "calls",   kind: "action", delta: +6, text: "CORTEX SIGNAL (Day 24): Expansion readiness crossed 92%. Prepares usage-backed tier upgrade & schedules sponsor review." },
+            { day: 38, ch: "email",   kind: "expand", delta: +4, text: "VP approves pilot expansion to 2 new business units ahead of renewal." },
+            { day: 64, ch: "crm",     kind: "expand", delta: +3, text: "Early multi-year expansion signed (+35% ARR) before Q4 budget freeze." },
+            { day: 86, ch: "crm",     kind: "risk",   delta: 0,  text: "WITHOUT CORTEX: Flat auto-renewal closes without expansion conversation." }
+          ],
+          scoreAtDay(d, withCortex) {
+            if (!withCortex) return Math.min(91, 78 + d * 0.14);
+            return Math.min(97, 78 + d * 0.25);
+          }
+        },
+        healthy: {
+          name: "Noisy Onboarding",
+          crmLateDay: 90,
+          cortexDetectDay: 20,
+          humanDetectDay: 20,
+          humanNarrative: "A spike in onboarding tickets triggers a manual escalation fire drill, pulling an AM away from truly at-risk accounts for two weeks.",
+          cortexNarrative: "Cortex cross-checks ticket spikes against +48% active user growth and positive call sentiment—classifying the account as healthy expansion noise and avoiding wasted escalations.",
+          humanOutcome: "False Alarm",
+          cortexOutcome: "Noise Filtered",
+          events: [
+            { day: 11, ch: "support", kind: "risk",   delta: -9, text: "Support tickets jump 2.4× in a single week (naive rule flags 'At Risk')." },
+            { day: 15, ch: "usage",   kind: "expand", delta: +11, text: "Data warehouse shows +48% new seats activating core workflows." },
+            { day: 20, ch: "calls",   kind: "action", delta: +6, text: "CORTEX VERDICT (Day 20): Healthy onboarding surge confirmed. Suppresses false churn alert & sends self-serve setup docs." },
+            { day: 46, ch: "support", kind: "expand", delta: +5, text: "Ticket volume normalizes automatically as team completes rollout." },
+            { day: 75, ch: "crm",     kind: "expand", delta: +2, text: "Account renews smoothly with zero wasted executive escalation time." }
+          ],
+          scoreAtDay(d, withCortex) {
+            const dip = d >= 10 && d <= 26 ? -11 * Math.sin(((d - 10) / 16) * Math.PI) : 0;
+            if (!withCortex) return Math.max(58, Math.min(86, 80 + dip * 1.8));
+            return Math.max(76, Math.min(92, 82 + dip * 0.5 + d * 0.1));
+          }
+        }
+      };
+
+      const ui = {
+        playBtn: document.getElementById("playBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+        daySlider: document.getElementById("daySlider"),
+        arrSlider: document.getElementById("arrSlider"),
+        acctSlider: document.getElementById("acctSlider"),
+        dayVal: document.getElementById("dayVal"),
+        arrVal: document.getElementById("arrVal"),
+        acctVal: document.getElementById("acctVal"),
+        twinCanvas: document.getElementById("twinCanvas"),
+        eventFeed: document.getElementById("eventFeed"),
+        cortexStatus: document.getElementById("cortexStatus"),
+        crmStatus: document.getElementById("crmStatus"),
+        humanBadge: document.getElementById("humanBadge"),
+        cortexBadge: document.getElementById("cortexBadge"),
+        humanNarrative: document.getElementById("humanNarrative"),
+        cortexNarrative: document.getElementById("cortexNarrative"),
+        humanDay: document.getElementById("humanDay"),
+        humanLeft: document.getElementById("humanLeft"),
+        humanOutcome: document.getElementById("humanOutcome"),
+        cortexDay: document.getElementById("cortexDay"),
+        leadGain: document.getElementById("leadGain"),
+        cortexOutcome: document.getElementById("cortexOutcome"),
+        portArr: document.getElementById("portArr"),
+        portSaved: document.getElementById("portSaved"),
+        portExpand: document.getElementById("portExpand"),
+        portNrr: document.getElementById("portNrr")
+      };
+
+      let currentSc = "churn";
+      let day = 1;
+      let playing = true;
+      let lastTs = performance.now();
+
+      function roundedRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function updatePortfolioEconomics() {
+        const avgArrK = Number(ui.arrSlider.value);
+        const accounts = Number(ui.acctSlider.value);
+        const totalArrM = (avgArrK * accounts) / 1000;
+        // Conservative: 12% baseline silent-risk ARR, 35% saved by early detection = +4.2% saved
+        // Plus 4.0% expansion surfaced across under-covered portfolio
+        const savedM = totalArrM * 0.12 * 0.35;
+        const expandM = totalArrM * 0.04;
+        const nrrLiftPct = ((savedM + expandM) / Math.max(0.01, totalArrM)) * 100;
+
+        ui.arrVal.textContent = "$" + avgArrK + "k";
+        ui.acctVal.textContent = accounts + " accounts";
+        ui.portArr.textContent = "$" + totalArrM.toFixed(1) + "M";
+        ui.portSaved.textContent = "+$" + savedM.toFixed(2) + "M";
+        ui.portExpand.textContent = "+$" + expandM.toFixed(2) + "M";
+        ui.portNrr.textContent = "+" + nrrLiftPct.toFixed(1) + "%";
+      }
+
+      function renderFeed(sc, curDay) {
+        ui.eventFeed.innerHTML = "";
+        for (const ev of sc.events) {
+          const active = curDay >= ev.day;
+          const div = document.createElement("div");
+          div.className = "ev " + ev.kind + (active ? "" : " pending");
+          const chMeta = CHANNELS.find((c) => c.id === ev.ch);
+          div.innerHTML =
+            '<div class="ev-top"><span class="ev-src" style="color:' + chMeta.color + '">' +
+            chMeta.label + '</span><span>Day ' + ev.day + '</span></div>' +
+            '<div class="ev-msg">' + ev.text + '</div>';
+          ui.eventFeed.appendChild(div);
+        }
+      }
+
+      function updateScenarioText(sc, curDay) {
+        ui.dayVal.textContent = "Day " + Math.round(curDay) + " / 90";
+        ui.daySlider.value = String(Math.round(curDay));
+
+        ui.humanNarrative.textContent = sc.humanNarrative;
+        ui.cortexNarrative.textContent = sc.cortexNarrative;
+
+        ui.humanDay.textContent = "Day " + sc.humanDetectDay;
+        ui.humanLeft.textContent = (90 - sc.humanDetectDay) + " days";
+        ui.humanOutcome.textContent = sc.humanOutcome;
+
+        ui.cortexDay.textContent = "Day " + sc.cortexDetectDay;
+        const gain = sc.humanDetectDay - sc.cortexDetectDay;
+        ui.leadGain.textContent = gain > 0 ? "+" + gain + " days" : "Filtered";
+        ui.cortexOutcome.textContent = sc.cortexOutcome;
+
+        if (currentSc === "churn") {
+          ui.crmStatus.textContent = curDay < sc.crmLateDay ? "Manual CRM: Green" : "Manual CRM: Red (Too Late)";
+          ui.crmStatus.className = "pill " + (curDay < sc.crmLateDay ? "ok" : "risk");
+          if (curDay < sc.cortexDetectDay) {
+            ui.cortexStatus.textContent = "Ingesting Weak Signals";
+            ui.cortexStatus.className = "pill info";
+          } else if (curDay < 45) {
+            ui.cortexStatus.textContent = "Risk Flagged · Playbook Running";
+            ui.cortexStatus.className = "pill warn";
+          } else {
+            ui.cortexStatus.textContent = "Account Stabilized";
+            ui.cortexStatus.className = "pill ok";
+          }
+        } else if (currentSc === "expansion") {
+          ui.crmStatus.textContent = "Manual CRM: Flat Renewal";
+          ui.crmStatus.className = "pill ok";
+          ui.cortexStatus.textContent = curDay < sc.cortexDetectDay ? "Tracking Usage" : "Upsell Triggered (+35%)";
+          ui.cortexStatus.className = "pill " + (curDay < sc.cortexDetectDay ? "info" : "ok");
+        } else {
+          ui.crmStatus.textContent = curDay >= 11 && curDay <= 30 ? "Naive Rule: False Alarm" : "Manual CRM: Green";
+          ui.crmStatus.className = "pill " + (curDay >= 11 && curDay <= 30 ? "warn" : "ok");
+          ui.cortexStatus.textContent = curDay >= 20 ? "Healthy Surge Confirmed" : "Cross-Checking Signals";
+          ui.cortexStatus.className = "pill ok";
+        }
+      }
+
+      function drawCanvas(sc, curDay) {
+        const canvas = ui.twinCanvas;
+        const ctx = canvas.getContext("2d");
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(300, Math.round(rect.width));
+        const h = Math.round(rect.height);
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        // Top half: 5 channels feeding into the Account Digital Twin hub
+        const topH = 148;
+        const leftX = 16;
+        const boxW = 92;
+        const hubX = w * 0.44;
+        const hubY = topH * 0.52;
+
+        // Subtle divider between architecture & trajectory chart
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(14, topH + 6);
+        ctx.lineTo(w - 14, topH + 6);
+        ctx.stroke();
+
+        // Draw 5 source nodes + animated signal pulses
+        CHANNELS.forEach((ch, idx) => {
+          const y = 20 + idx * 25;
+          const recent = sc.events.some((ev) => ev.ch === ch.id && curDay >= ev.day && curDay <= ev.day + 10);
+
+          // Connecting wire
+          ctx.beginPath();
+          ctx.moveTo(leftX + boxW, y + 9);
+          ctx.bezierCurveTo(leftX + boxW + 45, y + 9, hubX - 58, hubY, hubX - 42, hubY);
+          ctx.strokeStyle = recent ? ch.color : "#e2e8f0";
+          ctx.lineWidth = recent ? 2.2 : 1.1;
+          ctx.stroke();
+
+          // Moving pulse dot if active
+          if (recent) {
+            const p = ((curDay * 0.18 + idx * 0.27) % 1);
+            const px = (leftX + boxW) + p * (hubX - 42 - (leftX + boxW));
+            const py = (y + 9) * (1 - p) + hubY * p;
+            ctx.beginPath();
+            ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+            ctx.fillStyle = ch.color;
+            ctx.fill();
+          }
+
+          roundedRectPath(ctx, leftX, y, boxW, 18, 5);
+          ctx.fillStyle = recent ? "#f8fafc" : "#ffffff";
+          ctx.strokeStyle = recent ? ch.color : "#cbd5e1";
+          ctx.lineWidth = recent ? 1.6 : 1;
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = recent ? "#0f172a" : "#64748b";
+          ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(ch.label, leftX + boxW / 2, y + 12.5);
+        });
+
+        // Account Digital Twin Hub
+        const scoreCortex = Math.round(sc.scoreAtDay(curDay, true));
+        const scoreManual = Math.round(sc.scoreAtDay(curDay, false));
+        const hubColor = scoreCortex < 60 ? "#d97706" : "#2563eb";
+
+        ctx.beginPath();
+        ctx.arc(hubX, hubY, 40, 0, Math.PI * 2);
+        ctx.fillStyle = "#eff6ff";
+        ctx.fill();
+        ctx.strokeStyle = hubColor;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 20px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(String(scoreCortex), hubX, hubY + 4);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 9px ui-monospace, monospace";
+        ctx.fillText("TWIN SCORE", hubX, hubY + 18);
+
+        // Right box: Live Autonomous Playbook status
+        const actX = hubX + 64;
+        const actW = Math.max(120, w - actX - 16);
+        const triggered = curDay >= sc.cortexDetectDay;
+
+        ctx.beginPath();
+        ctx.moveTo(hubX + 40, hubY);
+        ctx.lineTo(actX, hubY);
+        ctx.strokeStyle = triggered ? "#2563eb" : "#cbd5e1";
+        ctx.lineWidth = triggered ? 2.2 : 1.2;
+        ctx.stroke();
+
+        roundedRectPath(ctx, actX, hubY - 40, actW, 80, 9);
+        ctx.fillStyle = triggered ? "#f0f7ff" : "#f8fafc";
+        ctx.strokeStyle = triggered ? "#93c5fd" : "#e2e8f0";
+        ctx.lineWidth = 1.4;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = triggered ? "#1d4ed8" : "#64748b";
+        ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.fillText("AMBRAL CORTEX ACTION", actX + 12, hubY - 20);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif";
+        const line1 = !triggered
+          ? "Synthesizing cross-channel signals..."
+          : currentSc === "churn"
+            ? "Churn pattern caught Day 29"
+            : currentSc === "expansion"
+              ? "Upsell signal caught Day 24"
+              : "False churn alarm suppressed";
+        const line2 = !triggered
+          ? "Manual CRM still reads 'Green'"
+          : currentSc === "churn"
+            ? "Tickets escalated + exec brief sent"
+            : currentSc === "expansion"
+              ? "Usage-backed upgrade staged"
+              : "AM time protected for real risk";
+        ctx.fillText(line1, actX + 12, hubY + 2);
+        ctx.fillStyle = "#475569";
+        ctx.font = "400 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText(line2, actX + 12, hubY + 20);
+
+        // Bottom half: 90-day True Health vs Cortex Trajectory chart
+        const pad = { l: 42, r: 18, t: topH + 26, b: 26 };
+        const plotW = w - pad.l - pad.r;
+        const plotH = h - pad.t - pad.b;
+        const xOf = (d) => pad.l + ((d - 1) / 89) * plotW;
+        const yOf = (s) => pad.t + plotH - (Math.max(0, Math.min(100, s)) / 100) * plotH;
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.fillText("ACCOUNT HEALTH TRAJECTORY (BLUE = WITH CORTEX · RED DASHED = UNATTENDED)", pad.l, topH + 20);
+
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        for (const tick of [20, 50, 80, 100]) {
+          const y = yOf(tick);
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(w - pad.r, y);
+          ctx.stroke();
+          ctx.fillStyle = "#94a3b8";
+          ctx.textAlign = "right";
+          ctx.fillText(String(tick), pad.l - 6, y + 3.5);
+        }
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#94a3b8";
+        for (const dTick of [1, 30, 60, 90]) {
+          ctx.fillText("D" + dTick, xOf(dTick), h - 8);
+        }
+
+        // Cortex detection vertical marker
+        const xd = xOf(sc.cortexDetectDay);
+        ctx.strokeStyle = "rgba(37, 99, 235, 0.35)";
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xd, pad.t);
+        ctx.lineTo(xd, h - pad.b);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Unattended curve (dashed red)
+        ctx.beginPath();
+        for (let d = 1; d <= Math.max(2, curDay); d += 1) {
+          const x = xOf(d), y = yOf(sc.scoreAtDay(d, false));
+          if (d === 1) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "#dc2626";
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // With Cortex curve (solid blue)
+        ctx.beginPath();
+        for (let d = 1; d <= Math.max(2, curDay); d += 1) {
+          const x = xOf(d), y = yOf(sc.scoreAtDay(d, true));
+          if (d === 1) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Current day dots
+        const cx = xOf(curDay);
+        ctx.beginPath();
+        ctx.arc(cx, yOf(scoreManual), 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = "#dc2626";
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, yOf(scoreCortex), 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = "#2563eb";
+        ctx.fill();
+      }
+
+      let lastRenderedDay = -1;
+      function syncAll(forceFeed) {
+        const sc = SCENARIOS[currentSc];
+        updateScenarioText(sc, day);
+        drawCanvas(sc, day);
+        const intDay = Math.round(day);
+        if (forceFeed || intDay !== lastRenderedDay) {
+          lastRenderedDay = intDay;
+          renderFeed(sc, intDay);
+        }
+      }
+
+      function loop(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (playing) {
+          day += dt * 4.2; // ~21 seconds for full 90-day renewal cycle
+          if (day >= 90) {
+            day = 90;
+            playing = false;
+            ui.playBtn.textContent = "Replay 90 Days";
+          }
+          syncAll(false);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      ui.playBtn.addEventListener("click", () => {
+        if (day >= 90) {
+          day = 1;
+          playing = true;
+          ui.playBtn.textContent = "Pause";
+          syncAll(true);
+          return;
+        }
+        playing = !playing;
+        ui.playBtn.textContent = playing ? "Pause" : "Resume";
+      });
+
+      ui.resetBtn.addEventListener("click", () => {
+        day = 1;
+        playing = true;
+        ui.playBtn.textContent = "Pause";
+        syncAll(true);
+      });
+
+      ui.daySlider.addEventListener("input", () => {
+        playing = false;
+        ui.playBtn.textContent = "Resume";
+        day = Number(ui.daySlider.value);
+        syncAll(true);
+      });
+
+      ui.arrSlider.addEventListener("input", updatePortfolioEconomics);
+      ui.acctSlider.addEventListener("input", updatePortfolioEconomics);
+
+      document.querySelectorAll(".sc-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".sc-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentSc = btn.dataset.sc;
+          day = 1;
+          playing = true;
+          ui.playBtn.textContent = "Pause";
+          syncAll(true);
+        });
+      });
+
+      window.addEventListener("resize", () => syncAll(false));
+
+      updatePortfolioEconomics();
+      syncAll(true);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

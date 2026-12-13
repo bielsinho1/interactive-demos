@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Clinical Trial Stratification &amp; Statistical Power — Prototype for Blank Bio</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --line: #e2e8f0;
+      --bio: #4f46e5;
+      --bio-soft: #eef2ff;
+      --pass: #059669;
+      --pass-soft: #d1fae5;
+      --fail: #e11d48;
+      --fail-soft: #ffe4e6;
+      --resp: #0d9488;
+      --nonresp: #94a3b8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--bio);
+      background: var(--bio-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 700px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    button:hover { background: var(--surface-alt); border-color: #cbd5e1; }
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: var(--bio);
+      color: #ffffff;
+      border-color: var(--bio);
+    }
+    button.primary:hover { background: #4338ca; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .ctrl label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .ctrl label span {
+      font-family: var(--mono);
+      color: var(--bio);
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+    }
+
+    .ctrl .hint {
+      font-size: 11.5px;
+      color: var(--subtle);
+      margin-top: 3px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--bio);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .trial-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Two side-by-side trial cards */
+    .trials {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .trial-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .trial-card.enriched {
+      border-color: #c7d2fe;
+      box-shadow: 0 1px 0 rgba(79, 70, 229, 0.08);
+    }
+
+    .trial-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #fafafa;
+    }
+
+    .trial-card.enriched .trial-head {
+      background: #f5f7ff;
+      border-bottom-color: #e0e7ff;
+    }
+
+    .trial-title {
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .verdict {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .verdict.pass { background: var(--pass-soft); color: var(--pass); }
+    .verdict.fail { background: var(--fail-soft); color: var(--fail); }
+
+    .dist-canvas {
+      width: 100%;
+      height: 245px;
+      display: block;
+      background: #ffffff;
+    }
+
+    .trial-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--line);
+      background: #fcfcfd;
+    }
+
+    .tm {
+      padding: 10px 12px;
+      border-right: 1px solid var(--line);
+    }
+    .tm:last-child { border-right: none; }
+
+    .tm-k {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--subtle);
+      letter-spacing: 0.03em;
+    }
+
+    .tm-v {
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .tm-v.pass { color: var(--pass); }
+    .tm-v.fail { color: var(--fail); }
+    .tm-v.bio { color: var(--bio); }
+
+    /* Monte Carlo + Economics row */
+    .bottom {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .panel h2 {
+      margin: 0 0 4px;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .panel .p-sub {
+      margin: 0 0 14px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    .mc-grids {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .mc-col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .mc-col-head span {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mc-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 3px;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 3px;
+      background: #e2e8f0;
+      transition: background-color 0.15s ease;
+    }
+    .cell.pass { background: var(--pass); }
+    .cell.fail { background: #fda4af; }
+
+    .mc-caption {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--subtle);
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .sq {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .impact-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .impact-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      gap: 12px;
+    }
+
+    .impact-row.highlight {
+      background: var(--bio-soft);
+      border-color: #c7d2fe;
+    }
+
+    .impact-label {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .impact-val {
+      font-family: var(--mono);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .impact-row.highlight .impact-val { color: var(--bio); }
+
+    details {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    details ul {
+      margin: 10px 0 4px;
+      padding-left: 18px;
+    }
+
+    details li { margin-bottom: 4px; }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    footer a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 860px) {
+      .trials, .bottom { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .mc-grids { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="badge">Interactive Prototype · Built for Blank Bio</div>
+        <h1>How Cohort Heterogeneity Kills Effective Drugs in Phase II</h1>
+        <p class="subtitle">
+          A therapeutic with a strong biological effect inside a molecular subtype often fails an all-comers
+          trial because non-responders dilute the signal. Compare the exact same drug under standard recruitment
+          versus RNA-guided cohort stratification.
+        </p>
+      </div>
+      <div class="actions">
+        <button id="singleBtn" type="button">Draw New Single Trial</button>
+        <button id="mcBtn" class="primary" type="button">Run 100 Monte Carlo Trials</button>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Trial parameters">
+      <div class="ctrl">
+        <label for="nSlider">Patients per Arm (n) <span id="nVal">60 / arm</span></label>
+        <input id="nSlider" type="range" min="25" max="180" step="5" value="60">
+        <div class="hint">Total enrollment N = 2n (Placebo + Treatment)</div>
+      </div>
+      <div class="ctrl">
+        <label for="prevSlider">True Responder Subtype <span id="prevVal">35%</span></label>
+        <input id="prevSlider" type="range" min="15" max="60" step="5" value="35">
+        <div class="hint">Share of broad population that actually responds</div>
+      </div>
+      <div class="ctrl">
+        <label for="effSlider">True Biological Effect (Δ) <span id="effVal">0.90 σ</span></label>
+        <input id="effSlider" type="range" min="50" max="150" step="5" value="90">
+        <div class="hint">Standardized endpoint gain inside true responders</div>
+      </div>
+      <div class="ctrl">
+        <label for="ppvSlider">RNA Stratification PPV <span id="ppvVal">82%</span></label>
+        <input id="ppvSlider" type="range" min="55" max="95" step="1" value="82">
+        <div class="hint">Enriched responder rate (explicitly allows false positives)</div>
+      </div>
+    </section>
+
+    <div class="strip">
+      <div class="legend">
+        <span class="leg-item"><span class="dot" style="background:var(--resp)"></span> True Molecular Responder</span>
+        <span class="leg-item"><span class="dot" style="background:var(--nonresp)"></span> Non-Responder (Noise / False Positive)</span>
+        <span class="leg-item"><span class="dot" style="background:var(--ink)"></span> Arm Mean ± 95% CI</span>
+      </div>
+      <div class="trial-tag" id="seedTag">Trial #1 · Two-sided Welch t-test (α = 0.05)</div>
+    </div>
+
+    <section class="trials">
+      <div class="trial-card">
+        <div class="trial-head">
+          <div class="trial-title">All-Comers Trial (Unstratified)</div>
+          <span class="verdict fail" id="allVerdict">p = 0.000</span>
+        </div>
+        <canvas id="allCanvas" class="dist-canvas" width="540" height="245"></canvas>
+        <div class="trial-metrics">
+          <div class="tm">
+            <div class="tm-k">Observed Δ</div>
+            <div class="tm-v" id="allDelta">0.00 σ</div>
+          </div>
+          <div class="tm">
+            <div class="tm-k">Welch p-value</div>
+            <div class="tm-v" id="allP">0.000</div>
+          </div>
+          <div class="tm">
+            <div class="tm-k">Analytical Power</div>
+            <div class="tm-v" id="allPower">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="trial-card enriched">
+        <div class="trial-head">
+          <div class="trial-title">RNA-Stratified Trial (Blank Bio Enriched)</div>
+          <span class="verdict pass" id="rnaVerdict">p = 0.000</span>
+        </div>
+        <canvas id="rnaCanvas" class="dist-canvas" width="540" height="245"></canvas>
+        <div class="trial-metrics">
+          <div class="tm">
+            <div class="tm-k">Observed Δ</div>
+            <div class="tm-v bio" id="rnaDelta">0.00 σ</div>
+          </div>
+          <div class="tm">
+            <div class="tm-k">Welch p-value</div>
+            <div class="tm-v pass" id="rnaP">0.000</div>
+          </div>
+          <div class="tm">
+            <div class="tm-k">Analytical Power</div>
+            <div class="tm-v pass" id="rnaPower">0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom">
+      <div class="panel">
+        <h2>100 Simulated Phase II Trials (Empirical Power)</h2>
+        <p class="p-sub">Each square is one independent randomized trial of the same working drug.</p>
+        <div class="mc-grids">
+          <div>
+            <div class="mc-col-head">
+              All-Comers <span id="mcAllRate" style="color:var(--fail)">0 / 100 passed</span>
+            </div>
+            <div class="mc-grid" id="mcAllGrid"></div>
+          </div>
+          <div>
+            <div class="mc-col-head">
+              RNA-Stratified <span id="mcRnaRate" style="color:var(--pass)">0 / 100 passed</span>
+            </div>
+            <div class="mc-grid" id="mcRnaGrid"></div>
+          </div>
+        </div>
+        <div class="mc-caption">
+          <span><span class="sq" style="background:var(--pass)"></span>Statistically significant (p &lt; 0.05)</span>
+          <span><span class="sq" style="background:#fda4af"></span>False negative (working drug fails Phase II)</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Sample Size &amp; De-Risking Economics</h2>
+        <p class="p-sub">Required total enrollment (2n) to reach 80% statistical power at α = 0.05.</p>
+        <div class="impact-list">
+          <div class="impact-row">
+            <span class="impact-label">All-Comers N for 80% power</span>
+            <span class="impact-val" id="nReqAll">0 pts</span>
+          </div>
+          <div class="impact-row highlight">
+            <span class="impact-label">RNA-Stratified N for 80% power</span>
+            <span class="impact-val" id="nReqRna">0 pts</span>
+          </div>
+          <div class="impact-row">
+            <span class="impact-label">Enrollment reduction</span>
+            <span class="impact-val" id="nReduction" style="color:var(--pass)">0%</span>
+          </div>
+          <div class="impact-row highlight">
+            <span class="impact-label">Illustrative Phase II savings ($45k/pt)</span>
+            <span class="impact-val" id="costSaved">$0.0M</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <details>
+      <summary>Statistical model &amp; transparent assumptions</summary>
+      <ul>
+        <li><strong>Mixture outcome model:</strong> Each patient's baseline noise is drawn from <code>N(0, 1)</code>. In the treatment arm, true molecular responders gain <code>+Δ</code> while non-responders gain <code>0</code>. Thus a cohort with responder fraction <code>p</code> has true treatment mean <code>μ = p·Δ</code> and within-treatment variance <code>σ²_T = 1 + p(1 − p)Δ²</code> (mixture variance inflation).</li>
+        <li><strong>Hypothesis test:</strong> Every simulated trial runs a real two-sided Welch two-sample <em>t</em>-test with Satterthwaite degrees of freedom and regularized incomplete beta <em>p</em>-value calculation (<code>α = 0.05</code>, positive direction required for a valid pass).</li>
+        <li><strong>Analytical power &amp; sample size:</strong> Computed directly from the non-centrality parameter using the exact mixture variance <code>σ²_T</code> and placebo variance <code>1</code> (two-sided normal approximation for 80% power: <code>n = ⌈((z₀.₉₇₅ + z₀.₈₀)² · (1 + σ²_T)) / (p·Δ)²⌉</code>).</li>
+        <li><strong>Cost illustration:</strong> Uses an illustrative Phase II per-patient benchmark of US$45,000 solely to translate enrollment savings into budget scale; in a production piece for Blank Bio, this can be swapped for indication-specific oncology/immunology benchmarks and actual RNA biomarker enrichment curves.</li>
+      </ul>
+    </details>
+
+    <footer>
+      <span>Unlisted concept prototype built for Blank Bio by <strong>Gabriel Neves</strong>.</span>
+      <span>
+        <a href="../index.html">More interactive work</a> ·
+        <a href="mailto:gabrielgdasneves@gmail.com?subject=Blank%20Bio%20Interactive%20Explainer">gabrielgdasneves@gmail.com</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const COST_PER_PATIENT = 45000;
+      let trialCounter = 1;
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function randNormal(rng) {
+        let u = 0, v = 0;
+        while (u === 0) u = rng();
+        while (v === 0) v = rng();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      // Standard normal CDF via Abramowitz-Stegun erf approximation (max err < 1.5e-7)
+      function normalCDF(x) {
+        const sign = x < 0 ? -1 : 1;
+        const ax = Math.abs(x) / Math.SQRT2;
+        const t = 1 / (1 + 0.3275911 * ax);
+        const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+        return 0.5 * (1 + sign * y);
+      }
+
+      // Log-Gamma via Lanczos approximation
+      function logGamma(z) {
+        const g = 7;
+        const c = [
+          0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+          771.32342877765313, -176.61502916214059, 12.507343278686905,
+          -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+        ];
+        if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+        z -= 1;
+        let x = c[0];
+        for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
+        const t = z + g + 0.5;
+        return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+      }
+
+      function betacf(a, b, x) {
+        const MAXIT = 200;
+        const EPS = 3e-12;
+        const FPMIN = 1e-30;
+        let qab = a + b, qap = a + 1, qam = a - 1;
+        let c = 1, d = 1 - qab * x / qap;
+        if (Math.abs(d) < FPMIN) d = FPMIN;
+        d = 1 / d;
+        let h = d;
+        for (let m = 1; m <= MAXIT; m++) {
+          let m2 = 2 * m;
+          let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+          d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+          c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+          d = 1 / d; h *= d * c;
+          aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+          d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+          c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+          d = 1 / d;
+          const del = d * c;
+          h *= del;
+          if (Math.abs(del - 1) < EPS) break;
+        }
+        return h;
+      }
+
+      function regIncBeta(a, b, x) {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+        if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+        return 1 - bt * betacf(b, a, 1 - x) / b;
+      }
+
+      // Exact two-sided p-value for Student's t distribution
+      function studentTwoSidedP(tStat, df) {
+        const x = df / (df + tStat * tStat);
+        return regIncBeta(df / 2, 0.5, x);
+      }
+
+      function meanVar(arr) {
+        const n = arr.length;
+        let sum = 0;
+        for (let i = 0; i < n; i++) sum += arr[i];
+        const m = sum / n;
+        let ss = 0;
+        for (let i = 0; i < n; i++) { const d = arr[i] - m; ss += d * d; }
+        return { mean: m, variance: ss / Math.max(1, n - 1) };
+      }
+
+      function simulateTrial(nPerArm, responderRate, delta, rng) {
+        const placebo = [];
+        const treat = [];
+        for (let i = 0; i < nPerArm; i++) {
+          const isRespP = rng() < responderRate;
+          placebo.push({ y: randNormal(rng), resp: isRespP, jitter: rng() });
+
+          const isRespT = rng() < responderRate;
+          treat.push({ y: randNormal(rng) + (isRespT ? delta : 0), resp: isRespT, jitter: rng() });
+        }
+
+        const pStats = meanVar(placebo.map((d) => d.y));
+        const tStats = meanVar(treat.map((d) => d.y));
+        const diff = tStats.mean - pStats.mean;
+        const se2 = (pStats.variance / nPerArm) + (tStats.variance / nPerArm);
+        const se = Math.sqrt(se2);
+        const tStat = diff / se;
+
+        const v1 = pStats.variance / nPerArm;
+        const v2 = tStats.variance / nPerArm;
+        const df = (se2 * se2) / ((v1 * v1) / (nPerArm - 1) + (v2 * v2) / (nPerArm - 1));
+        const pVal = studentTwoSidedP(Math.abs(tStat), df);
+        const passed = diff > 0 && pVal < 0.05;
+
+        return {
+          placebo,
+          treat,
+          pMean: pStats.mean,
+          tMean: tStats.mean,
+          pCI: 1.96 * Math.sqrt(pStats.variance / nPerArm),
+          tCI: 1.96 * Math.sqrt(tStats.variance / nPerArm),
+          diff,
+          pVal,
+          passed
+        };
+      }
+
+      function analyticalPower(nPerArm, pRate, delta) {
+        const mu = pRate * delta;
+        const varT = 1 + pRate * (1 - pRate) * delta * delta;
+        const se = Math.sqrt((1 + varT) / nPerArm);
+        const zAlpha = 1.95996398454;
+        // Two-sided power (probability of rejecting in the correct positive direction)
+        return normalCDF((mu / se) - zAlpha);
+      }
+
+      function requiredTotalNFor80Power(pRate, delta) {
+        const mu = pRate * delta;
+        const varT = 1 + pRate * (1 - pRate) * delta * delta;
+        const zSum = 1.95996398454 + 0.84162123357; // alpha=0.05 two-sided, power=80%
+        const nPerArm = Math.ceil((zSum * zSum * (1 + varT)) / (mu * mu));
+        return nPerArm * 2;
+      }
+
+      const ui = {
+        nSlider: document.getElementById("nSlider"),
+        prevSlider: document.getElementById("prevSlider"),
+        effSlider: document.getElementById("effSlider"),
+        ppvSlider: document.getElementById("ppvSlider"),
+        nVal: document.getElementById("nVal"),
+        prevVal: document.getElementById("prevVal"),
+        effVal: document.getElementById("effVal"),
+        ppvVal: document.getElementById("ppvVal"),
+        singleBtn: document.getElementById("singleBtn"),
+        mcBtn: document.getElementById("mcBtn"),
+        seedTag: document.getElementById("seedTag"),
+        allCanvas: document.getElementById("allCanvas"),
+        rnaCanvas: document.getElementById("rnaCanvas"),
+        allVerdict: document.getElementById("allVerdict"),
+        rnaVerdict: document.getElementById("rnaVerdict"),
+        allDelta: document.getElementById("allDelta"),
+        allP: document.getElementById("allP"),
+        allPower: document.getElementById("allPower"),
+        rnaDelta: document.getElementById("rnaDelta"),
+        rnaP: document.getElementById("rnaP"),
+        rnaPower: document.getElementById("rnaPower"),
+        mcAllGrid: document.getElementById("mcAllGrid"),
+        mcRnaGrid: document.getElementById("mcRnaGrid"),
+        mcAllRate: document.getElementById("mcAllRate"),
+        mcRnaRate: document.getElementById("mcRnaRate"),
+        nReqAll: document.getElementById("nReqAll"),
+        nReqRna: document.getElementById("nReqRna"),
+        nReduction: document.getElementById("nReduction"),
+        costSaved: document.getElementById("costSaved")
+      };
+
+      function getParams() {
+        return {
+          nPerArm: Number(ui.nSlider.value),
+          prev: Number(ui.prevSlider.value) / 100,
+          delta: Number(ui.effSlider.value) / 100,
+          ppv: Number(ui.ppvSlider.value) / 100
+        };
+      }
+
+      function formatP(p) {
+        if (p < 0.0001) return "< 0.0001";
+        if (p < 0.001) return p.toFixed(4);
+        return p.toFixed(3);
+      }
+
+      function drawDistribution(canvas, trial) {
+        const ctx = canvas.getContext("2d");
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(280, Math.round(rect.width));
+        const h = Math.round(rect.height);
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { l: 78, r: 22, t: 26, b: 34 };
+        const plotW = w - pad.l - pad.r;
+        const minX = -3.2, maxX = 4.2;
+        const xOf = (val) => pad.l + ((Math.max(minX, Math.min(maxX, val)) - minX) / (maxX - minX)) * plotW;
+
+        // Vertical grid
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#64748b";
+        for (const tick of [-3, -2, -1, 0, 1, 2, 3, 4]) {
+          const x = xOf(tick);
+          ctx.beginPath();
+          ctx.moveTo(x, pad.t);
+          ctx.lineTo(x, h - pad.b);
+          ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.fillText((tick > 0 ? "+" : "") + tick + "σ", x, h - 12);
+        }
+
+        // Zero reference line
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xOf(0), pad.t);
+        ctx.lineTo(xOf(0), h - pad.b);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const rows = [
+          { label: "Placebo", data: trial.placebo, mean: trial.pMean, ci: trial.pCI, yMid: 78 },
+          { label: "Treatment", data: trial.treat, mean: trial.tMean, ci: trial.tCI, yMid: 162 }
+        ];
+
+        // Connector showing observed separation between arm means
+        const xP = xOf(trial.pMean);
+        const xT = xOf(trial.tMean);
+        ctx.fillStyle = trial.passed ? "rgba(5, 150, 105, 0.08)" : "rgba(225, 29, 72, 0.07)";
+        ctx.fillRect(Math.min(xP, xT), pad.t, Math.abs(xT - xP), h - pad.t - pad.b);
+
+        for (const row of rows) {
+          // Arm label
+          ctx.fillStyle = "#334155";
+          ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText(row.label, pad.l - 12, row.yMid + 4);
+
+          // Horizontal lane axis
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, row.yMid);
+          ctx.lineTo(w - pad.r, row.yMid);
+          ctx.stroke();
+
+          // Individual patients (jittered around lane)
+          for (const pt of row.data) {
+            const x = xOf(pt.y);
+            const y = row.yMid + (pt.jitter - 0.5) * 44;
+            ctx.beginPath();
+            ctx.arc(x, y, 3.4, 0, Math.PI * 2);
+            ctx.fillStyle = pt.resp ? "rgba(13, 148, 136, 0.78)" : "rgba(148, 163, 184, 0.52)";
+            ctx.fill();
+          }
+
+          // Mean ± 95% CI bar
+          const xm = xOf(row.mean);
+          const xLo = xOf(row.mean - row.ci);
+          const xHi = xOf(row.mean + row.ci);
+
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(xLo, row.yMid);
+          ctx.lineTo(xHi, row.yMid);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(xLo, row.yMid - 6); ctx.lineTo(xLo, row.yMid + 6);
+          ctx.moveTo(xHi, row.yMid - 6); ctx.lineTo(xHi, row.yMid + 6);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(xm, row.yMid, 5.2, 0, Math.PI * 2);
+          ctx.fillStyle = "#0f172a";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        // Top delta annotation
+        ctx.fillStyle = trial.passed ? "#059669" : "#e11d48";
+        ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        const midX = (xP + xT) / 2;
+        ctx.fillText("Δ = " + (trial.diff >= 0 ? "+" : "") + trial.diff.toFixed(2) + "σ", midX, 16);
+      }
+
+      // Build 100 static cells once for each Monte Carlo grid
+      function initGrids() {
+        ui.mcAllGrid.innerHTML = "";
+        ui.mcRnaGrid.innerHTML = "";
+        for (let i = 0; i < 100; i++) {
+          const c1 = document.createElement("div");
+          c1.className = "cell";
+          ui.mcAllGrid.appendChild(c1);
+          const c2 = document.createElement("div");
+          c2.className = "cell";
+          ui.mcRnaGrid.appendChild(c2);
+        }
+      }
+
+      let currentAll = null;
+      let currentRna = null;
+
+      function runAll(seedOffset) {
+        const p = getParams();
+        ui.nVal.textContent = p.nPerArm + " / arm";
+        ui.prevVal.textContent = Math.round(p.prev * 100) + "%";
+        ui.effVal.textContent = p.delta.toFixed(2) + " σ";
+        ui.ppvVal.textContent = Math.round(p.ppv * 100) + "%";
+        ui.seedTag.textContent = "Trial #" + trialCounter + " · Two-sided Welch t-test (α = 0.05)";
+
+        const rngSingleAll = mulberry32(2026 + seedOffset * 17);
+        const rngSingleRna = mulberry32(8080 + seedOffset * 17);
+        currentAll = simulateTrial(p.nPerArm, p.prev, p.delta, rngSingleAll);
+        currentRna = simulateTrial(p.nPerArm, p.ppv, p.delta, rngSingleRna);
+
+        const powAll = Math.round(analyticalPower(p.nPerArm, p.prev, p.delta) * 100);
+        const powRna = Math.round(analyticalPower(p.nPerArm, p.ppv, p.delta) * 100);
+
+        ui.allDelta.textContent = (currentAll.diff >= 0 ? "+" : "") + currentAll.diff.toFixed(2) + " σ";
+        ui.allP.textContent = formatP(currentAll.pVal);
+        ui.allP.className = "tm-v " + (currentAll.passed ? "pass" : "fail");
+        ui.allPower.textContent = powAll + "%";
+        ui.allPower.className = "tm-v " + (powAll >= 80 ? "pass" : "fail");
+        ui.allVerdict.textContent = (currentAll.passed ? "PASS · p = " : "FAIL · p = ") + formatP(currentAll.pVal);
+        ui.allVerdict.className = "verdict " + (currentAll.passed ? "pass" : "fail");
+
+        ui.rnaDelta.textContent = (currentRna.diff >= 0 ? "+" : "") + currentRna.diff.toFixed(2) + " σ";
+        ui.rnaP.textContent = formatP(currentRna.pVal);
+        ui.rnaP.className = "tm-v " + (currentRna.passed ? "pass" : "fail");
+        ui.rnaPower.textContent = powRna + "%";
+        ui.rnaPower.className = "tm-v " + (powRna >= 80 ? "pass" : "fail");
+        ui.rnaVerdict.textContent = (currentRna.passed ? "PASS · p = " : "FAIL · p = ") + formatP(currentRna.pVal);
+        ui.rnaVerdict.className = "verdict " + (currentRna.passed ? "pass" : "fail");
+
+        drawDistribution(ui.allCanvas, currentAll);
+        drawDistribution(ui.rnaCanvas, currentRna);
+
+        // Run 100 Monte Carlo trials
+        const mcRngAll = mulberry32(5000 + seedOffset * 31);
+        const mcRngRna = mulberry32(9000 + seedOffset * 31);
+        let passAll = 0, passRna = 0;
+        const cellsAll = ui.mcAllGrid.children;
+        const cellsRna = ui.mcRnaGrid.children;
+
+        for (let i = 0; i < 100; i++) {
+          const tA = simulateTrial(p.nPerArm, p.prev, p.delta, mcRngAll);
+          const tR = simulateTrial(p.nPerArm, p.ppv, p.delta, mcRngRna);
+          if (tA.passed) passAll++;
+          if (tR.passed) passRna++;
+          cellsAll[i].className = "cell " + (tA.passed ? "pass" : "fail");
+          cellsRna[i].className = "cell " + (tR.passed ? "pass" : "fail");
+        }
+        ui.mcAllRate.textContent = passAll + " / 100 passed";
+        ui.mcRnaRate.textContent = passRna + " / 100 passed";
+
+        // Required N for 80% power & economics
+        const reqAll = requiredTotalNFor80Power(p.prev, p.delta);
+        const reqRna = requiredTotalNFor80Power(p.ppv, p.delta);
+        const nSaved = Math.max(0, reqAll - reqRna);
+        const pctRed = reqAll > 0 ? Math.round((nSaved / reqAll) * 100) : 0;
+        const dollarsSavedM = (nSaved * COST_PER_PATIENT) / 1e6;
+
+        ui.nReqAll.textContent = reqAll + " patients";
+        ui.nReqRna.textContent = reqRna + " patients";
+        ui.nReduction.textContent = "−" + pctRed + "% (" + nSaved + " fewer)";
+        ui.costSaved.textContent = "$" + dollarsSavedM.toFixed(1) + "M";
+      }
+
+      initGrids();
+      runAll(0);
+
+      ui.singleBtn.addEventListener("click", () => {
+        trialCounter++;
+        runAll(trialCounter);
+      });
+
+      ui.mcBtn.addEventListener("click", () => {
+        trialCounter++;
+        runAll(trialCounter * 7);
+      });
+
+      for (const el of [ui.nSlider, ui.prevSlider, ui.effSlider, ui.ppvSlider]) {
+        el.addEventListener("input", () => runAll(trialCounter));
+      }
+
+      window.addEventListener("resize", () => {
+        if (currentAll && currentRna) {
+          drawDistribution(ui.allCanvas, currentAll);
+          drawDistribution(ui.rnaCanvas, currentRna);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

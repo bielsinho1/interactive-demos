@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Pharmacy Queue &amp; Burnout Simulator — Prototype for Remedy</title>
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --surface: #ffffff;
+      --surface-alt: #f1f3ef;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --line: #e2e8f0;
+      --remedy: #0d9488;
+      --remedy-soft: #ccfbf1;
+      --manual: #dc2626;
+      --manual-soft: #fee2e2;
+      --refill: #0284c7;
+      --call: #64748b;
+      --pa: #d97706;
+      --clinical: #7c3aed;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--remedy);
+      background: var(--remedy-soft);
+      padding: 4px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 680px;
+    }
+
+    .sim-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    button:hover { background: var(--surface-alt); border-color: #cbd5e1; }
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+    button.primary:hover { background: #1e293b; }
+
+    button.rush {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: #9a3412;
+    }
+    button.rush:hover { background: #ffedd5; }
+
+    /* Controls panel */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .ctrl label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .ctrl label span {
+      font-family: var(--mono);
+      color: var(--remedy);
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+    }
+
+    .ctrl .hint {
+      font-size: 11.5px;
+      color: var(--subtle);
+      margin-top: 3px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--remedy);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Legend & Clock strip */
+    .strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .clock {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 10px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Split Simulation Arenas */
+    .arenas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .arena-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .arena-card.remedy-card {
+      border-color: #99f6e4;
+      box-shadow: 0 1px 0 rgba(13, 148, 136, 0.08);
+    }
+
+    .arena-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #fafaf9;
+    }
+
+    .arena-card.remedy-card .arena-head {
+      background: #f0fdfa;
+      border-bottom-color: #ccfbf1;
+    }
+
+    .arena-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill.bad { background: var(--manual-soft); color: var(--manual); }
+    .pill.good { background: var(--remedy-soft); color: var(--remedy); }
+
+    .arena-canvas {
+      width: 100%;
+      height: 250px;
+      display: block;
+      background: #ffffff;
+    }
+
+    .arena-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--line);
+      background: #fcfcfb;
+    }
+
+    .am {
+      padding: 10px 12px;
+      border-right: 1px solid var(--line);
+    }
+    .am:last-child { border-right: none; }
+
+    .am-k {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--subtle);
+      letter-spacing: 0.03em;
+    }
+
+    .am-v {
+      font-size: 19px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .am-v.bad { color: var(--manual); }
+    .am-v.good { color: var(--remedy); }
+
+    /* Bottom row: backlog chart + ROI summary */
+    .bottom {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .panel h2 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .panel .p-sub {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    #chartCanvas {
+      width: 100%;
+      height: 165px;
+      display: block;
+      border-radius: 6px;
+      background: #fafaf9;
+      border: 1px solid var(--line);
+    }
+
+    .impact-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .impact-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      gap: 12px;
+    }
+
+    .impact-row.highlight {
+      background: #f0fdfa;
+      border-color: #99f6e4;
+    }
+
+    .impact-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .impact-val {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .impact-row.highlight .impact-val { color: var(--remedy); }
+
+    details {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    details ul {
+      margin: 10px 0 4px;
+      padding-left: 18px;
+    }
+
+    details li { margin-bottom: 4px; }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    footer a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 860px) {
+      .arenas, .bottom { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="badge">Interactive Prototype · Built for Remedy</div>
+        <h1>Why Pharmacy Queues Collapse Under Routine Admin Load</h1>
+        <p class="subtitle">
+          Both pharmacies below receive the exact same stream of refills, phone calls, prior authorizations,
+          and clinical patient consults over an 8-hour shift. Watch what happens to clinical wait times
+          when AI agents absorb routine overhead and escalate only exceptions to staff.
+        </p>
+      </div>
+      <div class="sim-actions">
+        <button id="toggleBtn" class="primary" type="button">Pause</button>
+        <button id="rushBtn" class="rush" type="button">+ Inject Lunch Rush</button>
+        <button id="resetBtn" type="button">Reset Shift</button>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Simulation parameters">
+      <div class="ctrl">
+        <label for="rxSlider">Daily Prescription Volume <span id="rxVal">380 Rx/day</span></label>
+        <input id="rxSlider" type="range" min="180" max="600" step="20" value="380">
+        <div class="hint">Drives refills, inbound status calls, and PA volume</div>
+      </div>
+      <div class="ctrl">
+        <label for="staffSlider">Staff on Shift (RPh + Techs) <span id="staffVal">3 staff</span></label>
+        <input id="staffSlider" type="range" min="2" max="6" step="1" value="3">
+        <div class="hint">Shared human capacity across admin &amp; clinical work</div>
+      </div>
+      <div class="ctrl">
+        <label for="frictionSlider">Prior Auth &amp; Call Friction <span id="frictionVal">Typical (1.0×)</span></label>
+        <input id="frictionSlider" type="range" min="70" max="150" step="10" value="100">
+        <div class="hint">Simulates formulary changes or peak winter spikes</div>
+      </div>
+      <div class="ctrl">
+        <label for="autoSlider">Remedy Agent Coverage <span id="autoVal">72%</span></label>
+        <input id="autoSlider" type="range" min="40" max="88" step="2" value="72">
+        <div class="hint">Routine admin handled; edge cases still escalate to staff</div>
+      </div>
+    </section>
+
+    <div class="strip">
+      <div class="legend">
+        <span class="leg-item"><span class="dot" style="background:var(--refill)"></span> Routine Refill</span>
+        <span class="leg-item"><span class="dot" style="background:var(--call)"></span> Status Phone Call</span>
+        <span class="leg-item"><span class="dot" style="background:var(--pa)"></span> Prior Auth / Escalation</span>
+        <span class="leg-item"><span class="dot" style="background:var(--clinical)"></span> Clinical Care (Human-Only)</span>
+      </div>
+      <div class="clock" id="shiftClock">Shift 08:00 / 16:00 · Seed #104</div>
+    </div>
+
+    <section class="arenas">
+      <div class="arena-card">
+        <div class="arena-head">
+          <div class="arena-title">Standard Pharmacy (Manual Queue)</div>
+          <span class="pill bad" id="manualUtil">Util: 0%</span>
+        </div>
+        <canvas id="manualCanvas" class="arena-canvas" width="540" height="250"></canvas>
+        <div class="arena-metrics">
+          <div class="am">
+            <div class="am-k">Active Backlog</div>
+            <div class="am-v bad" id="mBacklog">0</div>
+          </div>
+          <div class="am">
+            <div class="am-k">Avg Clinical Wait</div>
+            <div class="am-v bad" id="mWait">0.0m</div>
+          </div>
+          <div class="am">
+            <div class="am-k">Time on Clinical Care</div>
+            <div class="am-v" id="mClinPct">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arena-card remedy-card">
+        <div class="arena-head">
+          <div class="arena-title">With Remedy AI Agents (Human-in-the-Loop)</div>
+          <span class="pill good" id="remedyUtil">Util: 0%</span>
+        </div>
+        <canvas id="remedyCanvas" class="arena-canvas" width="540" height="250"></canvas>
+        <div class="arena-metrics">
+          <div class="am">
+            <div class="am-k">Active Backlog</div>
+            <div class="am-v good" id="rBacklog">0</div>
+          </div>
+          <div class="am">
+            <div class="am-k">Avg Clinical Wait</div>
+            <div class="am-v good" id="rWait">0.0m</div>
+          </div>
+          <div class="am">
+            <div class="am-k">Time on Clinical Care</div>
+            <div class="am-v good" id="rClinPct">0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom">
+      <div class="panel">
+        <h2>Queue Backlog Across the 8-Hour Shift</h2>
+        <p class="p-sub">Identical task arrival schedule (paired random stream) — red = manual, teal = Remedy.</p>
+        <canvas id="chartCanvas" width="600" height="165"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Estimated Operational Impact</h2>
+        <p class="p-sub">Computed live from the simulated shift above (scaled to 26 operating days/month).</p>
+        <div class="impact-list">
+          <div class="impact-row highlight">
+            <span class="impact-label">Staff hours reclaimed / shift</span>
+            <span class="impact-val" id="hoursShift">0.0 hrs</span>
+          </div>
+          <div class="impact-row">
+            <span class="impact-label">Staff hours reclaimed / month</span>
+            <span class="impact-val" id="hoursMonth">0 hrs</span>
+          </div>
+          <div class="impact-row">
+            <span class="impact-label">Routine tasks resolved by agents</span>
+            <span class="impact-val" id="autoResolved">0</span>
+          </div>
+          <div class="impact-row">
+            <span class="impact-label">Edge cases cleanly escalated to staff</span>
+            <span class="impact-val" id="escalatedCount">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <details>
+      <summary>Model assumptions &amp; how the discrete-event queue works</summary>
+      <ul>
+        <li><strong>Paired arrivals:</strong> Both pharmacies receive the exact same deterministic stream of incoming work (seeded PRNG), so differences come strictly from workflow triage—not noise.</li>
+        <li><strong>Task mix &amp; service times (illustrative pharmacy baseline):</strong> Routine refills (~2.2 min manual), inbound status phone calls (~3.4 min), prior authorizations &amp; insurer follow-ups (~9.5 min), and clinical counseling/verification (~5.5 min, strictly human-only).</li>
+        <li><strong>Human-in-the-loop realism:</strong> Remedy agents resolve the configured share of routine refills, status calls, and PA prep automatically (~0.15 min automated overhead); complex exceptions still route to the human queue as escalated tasks (~2.8 min staff review instead of full manual chase).</li>
+        <li><strong>Why this is editable for production:</strong> Real Remedy customer telemetry (actual average handle times by PMS, call deflection rates, and hourly labor costs) can plug directly into this model to turn it into an interactive homepage demo or sales ROI tool.</li>
+      </ul>
+    </details>
+
+    <footer>
+      <span>Unlisted concept prototype built for Remedy by <strong>Gabriel Neves</strong>.</span>
+      <span>
+        <a href="../index.html">More interactive work</a> ·
+        <a href="mailto:gabrielgdasneves@gmail.com?subject=Remedy%20Interactive%20Simulator">gabrielgdasneves@gmail.com</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const SHIFT_MINUTES = 480; // 08:00 to 16:00
+      const FIXED_DT = 0.25;     // 15 simulated seconds per deterministic tick
+      const SEED_BASE = 104;
+
+      function roundedRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      const TYPES = {
+        refill:   { color: "#0284c7", label: "Refill",   baseMin: 2.2, automatable: true },
+        call:     { color: "#64748b", label: "Call",     baseMin: 3.4, automatable: true },
+        pa:       { color: "#d97706", label: "PA",       baseMin: 9.5, automatable: true, partial: true },
+        clinical: { color: "#7c3aed", label: "Clinical", baseMin: 5.5, automatable: false }
+      };
+
+      // Deterministic Mulberry32 PRNG for reproducible paired simulations
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const ui = {
+        rxSlider: document.getElementById("rxSlider"),
+        staffSlider: document.getElementById("staffSlider"),
+        frictionSlider: document.getElementById("frictionSlider"),
+        autoSlider: document.getElementById("autoSlider"),
+        rxVal: document.getElementById("rxVal"),
+        staffVal: document.getElementById("staffVal"),
+        frictionVal: document.getElementById("frictionVal"),
+        autoVal: document.getElementById("autoVal"),
+        toggleBtn: document.getElementById("toggleBtn"),
+        rushBtn: document.getElementById("rushBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+        shiftClock: document.getElementById("shiftClock"),
+        manualCanvas: document.getElementById("manualCanvas"),
+        remedyCanvas: document.getElementById("remedyCanvas"),
+        chartCanvas: document.getElementById("chartCanvas"),
+        manualUtil: document.getElementById("manualUtil"),
+        remedyUtil: document.getElementById("remedyUtil"),
+        mBacklog: document.getElementById("mBacklog"),
+        mWait: document.getElementById("mWait"),
+        mClinPct: document.getElementById("mClinPct"),
+        rBacklog: document.getElementById("rBacklog"),
+        rWait: document.getElementById("rWait"),
+        rClinPct: document.getElementById("rClinPct"),
+        hoursShift: document.getElementById("hoursShift"),
+        hoursMonth: document.getElementById("hoursMonth"),
+        autoResolved: document.getElementById("autoResolved"),
+        escalatedCount: document.getElementById("escalatedCount")
+      };
+
+      function getParams() {
+        return {
+          rxDay: Number(ui.rxSlider.value),
+          staff: Number(ui.staffSlider.value),
+          friction: Number(ui.frictionSlider.value) / 100,
+          coverage: Number(ui.autoSlider.value) / 100
+        };
+      }
+
+      function createPharmacyState(isRemedy, staffCount) {
+        return {
+          isRemedy,
+          queue: [],
+          servers: Array.from({ length: staffCount }, () => ({ task: null, remaining: 0 })),
+          agentActive: [], // visual pulses handled by AI agents
+          doneParticles: [],
+          completed: 0,
+          autoResolved: 0,
+          escalated: 0,
+          clinicalWaits: [],
+          busyMinutesTotal: 0,
+          clinicalMinutesTotal: 0,
+          adminMinutesSaved: 0,
+          backlogHistory: []
+        };
+      }
+
+      let simTime = 0;
+      let simAccum = 0;
+      let running = true;
+      let rng = mulberry32(SEED_BASE);
+      let nextTaskId = 1;
+      let manual = null;
+      let remedy = null;
+      let lastHistoryMin = -1;
+      let rushMinutesLeft = 0;
+
+      function updateLabels() {
+        const p = getParams();
+        ui.rxVal.textContent = p.rxDay + " Rx/day";
+        ui.staffVal.textContent = p.staff + " staff";
+        const fLabel = p.friction < 0.9 ? "Low" : p.friction > 1.15 ? "Peak" : "Typical";
+        ui.frictionVal.textContent = fLabel + " (" + p.friction.toFixed(1) + "×)";
+        ui.autoVal.textContent = Math.round(p.coverage * 100) + "%";
+      }
+
+      function resetSim() {
+        const p = getParams();
+        simTime = 0;
+        simAccum = 0;
+        lastHistoryMin = -1;
+        rushMinutesLeft = 0;
+        nextTaskId = 1;
+        rng = mulberry32(SEED_BASE);
+        manual = createPharmacyState(false, p.staff);
+        remedy = createPharmacyState(true, p.staff);
+        running = true;
+        ui.toggleBtn.textContent = "Pause";
+        updateLabels();
+        updateMetricsDOM();
+      }
+
+      function spawnTask(typeKey, p) {
+        const spec = TYPES[typeKey];
+        const jitter = 0.75 + rng() * 0.5;
+        const duration = spec.baseMin * jitter * (typeKey === "pa" || typeKey === "call" ? p.friction : 1);
+        const id = nextTaskId++;
+        const autoRoll = rng();
+
+        // Manual pharmacy always takes every task into human queue
+        manual.queue.push({
+          id,
+          type: typeKey,
+          arrivedAt: simTime,
+          duration,
+          escalated: false
+        });
+
+        // Remedy pharmacy: agents intercept automatable tasks based on coverage
+        if (!spec.automatable) {
+          remedy.queue.push({ id, type: typeKey, arrivedAt: simTime, duration, escalated: false });
+        } else {
+          // PA has slightly higher escalation rate than routine refills/calls
+          const effectiveCoverage = spec.partial ? p.coverage * 0.78 : p.coverage;
+          if (autoRoll < effectiveCoverage) {
+            remedy.autoResolved++;
+            remedy.adminMinutesSaved += duration;
+            remedy.agentActive.push({
+              type: typeKey,
+              progress: 0,
+              lane: Math.floor(rng() * 3)
+            });
+          } else {
+            // Escalated edge case: AI pre-gathered context, so human review is much shorter for PA/calls
+            const reducedDuration = spec.partial ? Math.max(2.4, duration * 0.38) : duration * 0.65;
+            remedy.escalated++;
+            remedy.adminMinutesSaved += Math.max(0, duration - reducedDuration);
+            remedy.queue.push({
+              id,
+              type: typeKey,
+              arrivedAt: simTime,
+              duration: reducedDuration,
+              escalated: true
+            });
+          }
+        }
+      }
+
+      function stepPharmacy(state, dtMin) {
+        // Assign free staff (prioritize clinical slightly? Real queues mix, slight priority to walk-up clinical)
+        for (const srv of state.servers) {
+          if (!srv.task && state.queue.length > 0) {
+            const next = state.queue.shift();
+            srv.task = next;
+            srv.remaining = next.duration;
+            if (next.type === "clinical") {
+              state.clinicalWaits.push(simTime - next.arrivedAt);
+            }
+          }
+          if (srv.task) {
+            const worked = Math.min(dtMin, srv.remaining);
+            state.busyMinutesTotal += worked;
+            if (srv.task.type === "clinical") state.clinicalMinutesTotal += worked;
+            srv.remaining -= dtMin;
+            if (srv.remaining <= 0) {
+              state.completed++;
+              state.doneParticles.push({
+                color: TYPES[srv.task.type].color,
+                life: 1.0,
+                yOffset: (Math.random() - 0.5) * 40
+              });
+              srv.task = null;
+              srv.remaining = 0;
+            }
+          }
+        }
+
+        // Advance agent visual pulses
+        for (let i = state.agentActive.length - 1; i >= 0; i--) {
+          state.agentActive[i].progress += dtMin * 0.45;
+          if (state.agentActive[i].progress >= 1) state.agentActive.splice(i, 1);
+        }
+
+        // Decay completed particles
+        for (let i = state.doneParticles.length - 1; i >= 0; i--) {
+          state.doneParticles[i].life -= dtMin * 0.35;
+          if (state.doneParticles[i].life <= 0) state.doneParticles.splice(i, 1);
+        }
+      }
+
+      function stepSimulation(dtMin) {
+        if (simTime >= SHIFT_MINUTES) {
+          running = false;
+          ui.toggleBtn.textContent = "Replay Shift";
+          return;
+        }
+        const p = getParams();
+        const rushBoost = rushMinutesLeft > 0 ? 1.85 : 1.0;
+        if (rushMinutesLeft > 0) rushMinutesLeft = Math.max(0, rushMinutesLeft - dtMin);
+
+        // Mild natural mid-morning & mid-afternoon wave
+        const wave = 1 + 0.22 * Math.sin((simTime / SHIFT_MINUTES) * Math.PI * 2 - 0.6);
+        // Total arrival rate per minute derived from daily Rx volume + related calls/PAs/clinical
+        const rxPerMin = (p.rxDay / SHIFT_MINUTES) * wave * rushBoost;
+        const rates = {
+          refill: rxPerMin * 0.52,
+          call: rxPerMin * 0.32 * p.friction,
+          pa: rxPerMin * 0.11 * p.friction,
+          clinical: rxPerMin * 0.19
+        };
+
+        for (const [key, lambda] of Object.entries(rates)) {
+          const prob = Math.min(0.95, lambda * dtMin);
+          if (rng() < prob) spawnTask(key, p);
+        }
+
+        stepPharmacy(manual, dtMin);
+        stepPharmacy(remedy, dtMin);
+
+        simTime = Math.min(SHIFT_MINUTES, simTime + dtMin);
+
+        const minBucket = Math.floor(simTime / 4);
+        if (minBucket > lastHistoryMin) {
+          lastHistoryMin = minBucket;
+          manual.backlogHistory.push({ t: simTime, q: manual.queue.length });
+          remedy.backlogHistory.push({ t: simTime, q: remedy.queue.length });
+        }
+      }
+
+      function drawArena(canvas, state) {
+        const ctx = canvas.getContext("2d");
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(280, Math.round(rect.width));
+        const h = Math.round(rect.height);
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const queueEndX = state.isRemedy ? w * 0.56 : w * 0.58;
+        const staffX = w * 0.72;
+        const doneX = w * 0.90;
+
+        // Zone dividers
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(queueEndX + 12, 16);
+        ctx.lineTo(queueEndX + 12, h - 16);
+        ctx.stroke();
+
+        // Labels
+        ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "left";
+        ctx.fillText("WAITING QUEUE (" + state.queue.length + ")", 14, 22);
+        ctx.textAlign = "center";
+        ctx.fillText("STAFF", staffX, 22);
+        ctx.fillText("DONE", doneX, 22);
+
+        // If Remedy, draw AI Agent Triage Fast-Lane at bottom
+        const queueBottomY = state.isRemedy ? h - 66 : h - 18;
+        if (state.isRemedy) {
+          const laneY = h - 54;
+          ctx.fillStyle = "#f0fdfa";
+          ctx.strokeStyle = "#99f6e4";
+          ctx.lineWidth = 1;
+          roundedRectPath(ctx, 12, laneY, w - 24, 42, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#0f766e";
+          ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("REMEDY AI AGENTS · AUTO-RESOLVED: " + state.autoResolved, 22, laneY + 15);
+
+          // Moving dots in agent fast lane
+          for (const pulse of state.agentActive) {
+            const px = 26 + pulse.progress * (w - 58);
+            const py = laneY + 28 + (pulse.lane - 1) * 4;
+            ctx.beginPath();
+            ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+            ctx.fillStyle = TYPES[pulse.type].color;
+            ctx.fill();
+          }
+        }
+
+        // Draw queued items packed cleanly right-to-left (head of queue closest to staff)
+        const maxCols = Math.max(8, Math.floor((queueEndX - 24) / 14));
+        const maxRows = Math.max(4, Math.floor((queueBottomY - 38) / 14));
+        const maxVisible = maxCols * maxRows;
+        const visibleCount = Math.min(state.queue.length, maxVisible);
+
+        for (let i = 0; i < visibleCount; i++) {
+          const task = state.queue[i];
+          const col = Math.floor(i / maxRows);
+          const row = i % maxRows;
+          const x = queueEndX - 6 - col * 14;
+          const y = 40 + row * 14;
+
+          ctx.beginPath();
+          ctx.arc(x, y, 4.8, 0, Math.PI * 2);
+          ctx.fillStyle = TYPES[task.type].color;
+          ctx.fill();
+
+          if (task.escalated) {
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+        }
+
+        if (state.queue.length > maxVisible) {
+          ctx.fillStyle = "#dc2626";
+          ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("+" + (state.queue.length - maxVisible) + " overflow", 14, queueBottomY - 4);
+        }
+
+        // Draw staff slots
+        const n = state.servers.length;
+        const topY = 44;
+        const availH = (state.isRemedy ? h - 108 : h - 62);
+        const stepY = n > 1 ? availH / (n - 1) : 0;
+
+        state.servers.forEach((srv, idx) => {
+          const cy = n === 1 ? topY + availH / 2 : topY + idx * stepY;
+          roundedRectPath(ctx, staffX - 24, cy - 11, 48, 22, 6);
+          ctx.fillStyle = srv.task ? "#f8fafc" : "#f1f5f9";
+          ctx.strokeStyle = srv.task ? TYPES[srv.task.type].color : "#cbd5e1";
+          ctx.lineWidth = srv.task ? 2 : 1;
+          ctx.fill();
+          ctx.stroke();
+
+          if (srv.task) {
+            ctx.beginPath();
+            ctx.arc(staffX - 10, cy, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = TYPES[srv.task.type].color;
+            ctx.fill();
+
+            const pct = Math.max(0.08, Math.min(1, 1 - srv.remaining / Math.max(0.1, srv.task.duration)));
+            ctx.fillStyle = "#e2e8f0";
+            ctx.fillRect(staffX - 1, cy - 3, 19, 6);
+            ctx.fillStyle = TYPES[srv.task.type].color;
+            ctx.fillRect(staffX - 1, cy - 3, 19 * pct, 6);
+          } else {
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "500 9.5px ui-monospace, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText("IDLE", staffX, cy + 3);
+          }
+        });
+
+        // Completed counter & pulse
+        const doneCenterY = topY + availH / 2;
+        for (const dp of state.doneParticles) {
+          ctx.globalAlpha = Math.max(0, dp.life);
+          ctx.beginPath();
+          ctx.arc(doneX - 18 * dp.life, doneCenterY + dp.yOffset, 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = dp.color;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 18px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(String(state.completed + state.autoResolved), doneX, doneCenterY + 6);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "500 10px ui-monospace, monospace";
+        ctx.fillText("tasks", doneX, doneCenterY + 20);
+      }
+
+      function drawBacklogChart() {
+        const canvas = ui.chartCanvas;
+        const ctx = canvas.getContext("2d");
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(260, Math.round(rect.width));
+        const h = Math.round(rect.height);
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { l: 38, r: 16, t: 16, b: 24 };
+        const plotW = w - pad.l - pad.r;
+        const plotH = h - pad.t - pad.b;
+
+        let maxQ = 15;
+        for (const pt of manual.backlogHistory) if (pt.q > maxQ) maxQ = pt.q;
+        for (const pt of remedy.backlogHistory) if (pt.q > maxQ) maxQ = pt.q;
+        maxQ = Math.ceil(maxQ / 10) * 10;
+
+        const xOf = (t) => pad.l + (t / SHIFT_MINUTES) * plotW;
+        const yOf = (q) => pad.t + plotH - (q / maxQ) * plotH;
+
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#64748b";
+        for (let i = 0; i <= 3; i++) {
+          const val = Math.round((maxQ / 3) * i);
+          const y = yOf(val);
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(w - pad.r, y);
+          ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(String(val), pad.l - 6, y + 3.5);
+        }
+
+        ctx.textAlign = "center";
+        for (const hr of [0, 2, 4, 6, 8]) {
+          const x = xOf(hr * 60);
+          ctx.fillText(String(8 + hr).padStart(2, "0") + ":00", x, h - 7);
+        }
+
+        function plotSeries(hist, color) {
+          if (hist.length < 2) return;
+          ctx.beginPath();
+          hist.forEach((pt, idx) => {
+            const x = xOf(pt.t), y = yOf(pt.q);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+
+        plotSeries(manual.backlogHistory, "#dc2626");
+        plotSeries(remedy.backlogHistory, "#0d9488");
+      }
+
+      function avg(arr) {
+        if (!arr.length) return 0;
+        return arr.reduce((a, b) => a + b, 0) / arr.length;
+      }
+
+      function updateMetricsDOM() {
+        const p = getParams();
+        const totalCap = Math.max(0.01, simTime * p.staff);
+        const mUtil = Math.min(100, Math.round((manual.busyMinutesTotal / totalCap) * 100));
+        const rUtil = Math.min(100, Math.round((remedy.busyMinutesTotal / totalCap) * 100));
+
+        const mClinShare = manual.busyMinutesTotal > 0 ? Math.round((manual.clinicalMinutesTotal / manual.busyMinutesTotal) * 100) : 0;
+        const rClinShare = remedy.busyMinutesTotal > 0 ? Math.round((remedy.clinicalMinutesTotal / remedy.busyMinutesTotal) * 100) : 0;
+
+        const hh = String(8 + Math.floor(simTime / 60)).padStart(2, "0");
+        const mm = String(Math.floor(simTime % 60)).padStart(2, "0");
+        ui.shiftClock.textContent = "Shift " + hh + ":" + mm + " / 16:00" + (rushMinutesLeft > 0 ? " · RUSH" : "");
+
+        ui.manualUtil.textContent = "Staff Load: " + mUtil + "%";
+        ui.remedyUtil.textContent = "Staff Load: " + rUtil + "%";
+
+        ui.mBacklog.textContent = String(manual.queue.length);
+        ui.mWait.textContent = avg(manual.clinicalWaits).toFixed(1) + "m";
+        ui.mClinPct.textContent = mClinShare + "%";
+
+        ui.rBacklog.textContent = String(remedy.queue.length);
+        ui.rWait.textContent = avg(remedy.clinicalWaits).toFixed(1) + "m";
+        ui.rClinPct.textContent = rClinShare + "%";
+
+        // Project reclaimed hours onto full 8h shift once enough minutes elapsed
+        const scaleToShift = simTime > 15 ? SHIFT_MINUTES / simTime : 1;
+        const hrsSavedShift = (remedy.adminMinutesSaved / 60) * (simTime >= SHIFT_MINUTES ? 1 : scaleToShift);
+        ui.hoursShift.textContent = hrsSavedShift.toFixed(1) + " hrs";
+        ui.hoursMonth.textContent = Math.round(hrsSavedShift * 26) + " hrs";
+        ui.autoResolved.textContent = String(remedy.autoResolved);
+        ui.escalatedCount.textContent = String(remedy.escalated);
+      }
+
+      let lastTs = performance.now();
+      function frame(ts) {
+        const elapsedSec = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (running) {
+          // Fixed deterministic 0.25-min ticks so output is identical on 30Hz/60Hz/120Hz screens
+          simAccum += elapsedSec * 14;
+          while (simAccum >= FIXED_DT && running) {
+            stepSimulation(FIXED_DT);
+            simAccum -= FIXED_DT;
+          }
+          updateMetricsDOM();
+        }
+        drawArena(ui.manualCanvas, manual);
+        drawArena(ui.remedyCanvas, remedy);
+        drawBacklogChart();
+        requestAnimationFrame(frame);
+      }
+
+      ui.toggleBtn.addEventListener("click", () => {
+        if (simTime >= SHIFT_MINUTES) {
+          resetSim();
+          return;
+        }
+        running = !running;
+        ui.toggleBtn.textContent = running ? "Pause" : "Resume";
+      });
+
+      ui.rushBtn.addEventListener("click", () => {
+        rushMinutesLeft = 45;
+        if (!running && simTime < SHIFT_MINUTES) {
+          running = true;
+          ui.toggleBtn.textContent = "Pause";
+        }
+      });
+
+      ui.resetBtn.addEventListener("click", resetSim);
+      for (const el of [ui.rxSlider, ui.staffSlider, ui.frictionSlider, ui.autoSlider]) {
+        el.addEventListener("input", resetSim);
+      }
+
+      resetSim();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
