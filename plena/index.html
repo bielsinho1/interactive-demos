@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Specialty Practice Intake &amp; Referral Queue Simulator — Prototype for Plena Health</title>
+  <style>
+    :root {
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --surface-alt: #f1f4f2;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --line: #e2e8f0;
+      --plena: #0f766e;
+      --plena-soft: #ccfbf1;
+      --manual: #dc2626;
+      --manual-soft: #fee2e2;
+      --fax: #0284c7;
+      --sched: #64748b;
+      --comp: #d97706;
+      --coord: #7c3aed;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--plena);
+      background: var(--plena-soft);
+      padding: 4px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 700px;
+    }
+
+    .sim-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    button:hover { background: var(--surface-alt); border-color: #cbd5e1; }
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+    button.primary:hover { background: #1e293b; }
+
+    button.rush {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: #9a3412;
+    }
+    button.rush:hover { background: #ffedd5; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .ctrl label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .ctrl label span {
+      font-family: var(--mono);
+      color: var(--plena);
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+    }
+
+    .ctrl .hint {
+      font-size: 11.5px;
+      color: var(--subtle);
+      margin-top: 3px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--plena);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .clock {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 10px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .arenas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .arena-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .arena-card.plena-card {
+      border-color: #99f6e4;
+      box-shadow: 0 1px 0 rgba(15, 118, 110, 0.08);
+    }
+
+    .arena-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #fafaf9;
+    }
+
+    .arena-card.plena-card .arena-head {
+      background: #f0fdfa;
+      border-bottom-color: #ccfbf1;
+    }
+
+    .arena-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill.bad { background: var(--manual-soft); color: var(--manual); }
+    .pill.good { background: var(--plena-soft); color: var(--plena); }
+
+    .arena-canvas {
+      width: 100%;
+      height: 250px;
+      display: block;
+      background: #ffffff;
+    }
+
+    .arena-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--line);
+      background: #fcfcfb;
+    }
+
+    .am {
+      padding: 10px 12px;
+      border-right: 1px solid var(--line);
+    }
+    .am:last-child { border-right: none; }
+
+    .am-k {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--subtle);
+      letter-spacing: 0.03em;
+    }
+
+    .am-v {
+      font-size: 19px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .am-v.bad { color: var(--manual); }
+    .am-v.good { color: var(--plena); }
+
+    .bottom {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .panel h2 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .panel .p-sub {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    #chartCanvas {
+      width: 100%;
+      height: 165px;
+      display: block;
+      border-radius: 6px;
+      background: #fafaf9;
+      border: 1px solid var(--line);
+    }
+
+    .impact-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .impact-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      gap: 12px;
+    }
+
+    .impact-row.highlight {
+      background: #f0fdfa;
+      border-color: #99f6e4;
+    }
+
+    .impact-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .impact-val {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .impact-row.highlight .impact-val { color: var(--plena); }
+
+    details {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    details ul {
+      margin: 10px 0 4px;
+      padding-left: 18px;
+    }
+
+    details li { margin-bottom: 4px; }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    footer a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 860px) {
+      .arenas, .bottom { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="badge">Interactive Prototype · Built for Plena Health</div>
+        <h1>How Specialty Clinics Lose Referrals Inside Manual Intake Queues</h1>
+        <p class="subtitle">
+          Both specialty practices below receive the exact same daily stream of fax referrals, scheduling
+          requests, procedure compliance / collections checks, and complex patient coordination. Watch how
+          back-office queues stall manually versus running on Plena's AI OS with human escalation for edge cases.
+        </p>
+      </div>
+      <div class="sim-actions">
+        <button id="toggleBtn" class="primary" type="button">Pause</button>
+        <button id="rushBtn" class="rush" type="button">+ Inject Monday Fax Surge</button>
+        <button id="resetBtn" type="button">Reset Day</button>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Clinic parameters">
+      <div class="ctrl">
+        <label for="volSlider">Daily Admin &amp; Intake Volume <span id="volVal">300 items/day</span></label>
+        <input id="volSlider" type="range" min="140" max="500" step="20" value="300">
+        <div class="hint">Fax referrals, scheduling calls, compliance &amp; collections</div>
+      </div>
+      <div class="ctrl">
+        <label for="staffSlider">Front-Office &amp; Ops Staff <span id="staffVal">3 coordinators</span></label>
+        <input id="staffSlider" type="range" min="2" max="6" step="1" value="3">
+        <div class="hint">Shared human capacity across intake, phones &amp; billing</div>
+      </div>
+      <div class="ctrl">
+        <label for="frictionSlider">Compliance &amp; Payer Friction <span id="frictionVal">Typical (1.0×)</span></label>
+        <input id="frictionSlider" type="range" min="70" max="150" step="10" value="100">
+        <div class="hint">Missing chart notes, incomplete faxes, payer policy checks</div>
+      </div>
+      <div class="ctrl">
+        <label for="autoSlider">Plena AI OS Automation <span id="autoVal">74%</span></label>
+        <input id="autoSlider" type="range" min="40" max="88" step="2" value="74">
+        <div class="hint">Routine intake &amp; scheduling automated; exceptions escalate</div>
+      </div>
+    </section>
+
+    <div class="strip">
+      <div class="legend">
+        <span class="leg-item"><span class="dot" style="background:var(--fax)"></span> Fax / Referral Intake</span>
+        <span class="leg-item"><span class="dot" style="background:var(--sched)"></span> Scheduling &amp; Outreach</span>
+        <span class="leg-item"><span class="dot" style="background:var(--comp)"></span> Compliance &amp; Collections</span>
+        <span class="leg-item"><span class="dot" style="background:var(--coord)"></span> Patient / MD Coordination (Human-Only)</span>
+      </div>
+      <div class="clock" id="shiftClock">Clinic 08:00 / 16:00 · Seed #208</div>
+    </div>
+
+    <section class="arenas">
+      <div class="arena-card">
+        <div class="arena-head">
+          <div class="arena-title">Standard Specialty Practice (Manual Back-Office)</div>
+          <span class="pill bad" id="manualUtil">Staff Load: 0%</span>
+        </div>
+        <canvas id="manualCanvas" class="arena-canvas" width="540" height="250"></canvas>
+        <div class="arena-metrics">
+          <div class="am">
+            <div class="am-k">Unworked Backlog</div>
+            <div class="am-v bad" id="mBacklog">0</div>
+          </div>
+          <div class="am">
+            <div class="am-k">Avg Coord Delay</div>
+            <div class="am-v bad" id="mWait">0.0m</div>
+          </div>
+          <div class="am">
+            <div class="am-k">Time on Patient Care</div>
+            <div class="am-v" id="mCoordPct">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arena-card plena-card">
+        <div class="arena-head">
+          <div class="arena-title">With Plena Health AI OS (Human-in-the-Loop)</div>
+          <span class="pill good" id="plenaUtil">Staff Load: 0%</span>
+        </div>
+        <canvas id="plenaCanvas" class="arena-canvas" width="540" height="250"></canvas>
+        <div class="arena-metrics">
+          <div class="am">
+            <div class="am-k">Unworked Backlog</div>
+            <div class="am-v good" id="pBacklog">0</div>
+          </div>
+          <div class="am">
+            <div class="am-k">Avg Coord Delay</div>
+            <div class="am-v good" id="pWait">0.0m</div>
+          </div>
+          <div class="am">
+            <div class="am-k">Time on Patient Care</div>
+            <div class="am-v good" id="pCoordPct">0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom">
+      <div class="panel">
+        <h2>Back-Office Queue Across the 8-Hour Clinic Day</h2>
+        <p class="p-sub">Identical incoming referral/admin schedule (paired random stream) — red = manual, teal = Plena.</p>
+        <canvas id="chartCanvas" width="600" height="165"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Estimated Practice Impact</h2>
+        <p class="p-sub">Computed live from the simulated clinic day (scaled to 22 clinic days/month).</p>
+        <div class="impact-list">
+          <div class="impact-row highlight">
+            <span class="impact-label">Coordinator hours reclaimed / day</span>
+            <span class="impact-val" id="hoursShift">0.0 hrs</span>
+          </div>
+          <div class="impact-row">
+            <span class="impact-label">Coordinator hours reclaimed / month</span>
+            <span class="impact-val" id="hoursMonth">0 hrs</span>
+          </div>
+          <div class="impact-row">
+            <span class="impact-label">Referrals &amp; admin tasks auto-handled</span>
+            <span class="impact-val" id="autoResolved">0</span>
+          </div>
+          <div class="impact-row">
+            <span class="impact-label">Exceptions escalated with pre-built context</span>
+            <span class="impact-val" id="escalatedCount">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <details>
+      <summary>Model assumptions &amp; how the discrete-event clinic queue works</summary>
+      <ul>
+        <li><strong>Paired arrivals:</strong> Both clinics process the exact same deterministic stream of referrals, scheduling touches, compliance/collections checks, and patient coordination (seeded PRNG, fixed 0.25-min ticks).</li>
+        <li><strong>Illustrative handling times:</strong> Fax/referral intake (~3.2 min manual data entry), scheduling/rescheduling outreach (~3.8 min), procedure compliance &amp; collections (~8.5 min), and complex patient/MD coordination (~5.8 min, strictly human-only).</li>
+        <li><strong>Human-in-the-loop escalation:</strong> Plena's AI OS automates the configured share of routine referrals, scheduling, and compliance prep; exceptions still escalate to front-office coordinators with extracted chart context so review takes a fraction of manual chase time.</li>
+        <li><strong>Production customization:</strong> Actual clinic metrics (specialty mix, referral conversion value, payer denial rates, and FTE wages) can plug directly into this model for Plena's homepage or practice-owner ROI walkthroughs.</li>
+      </ul>
+    </details>
+
+    <footer>
+      <span>Unlisted concept prototype built for Plena Health by <strong>Gabriel Neves</strong>.</span>
+      <span>
+        <a href="../index.html">More interactive work</a> ·
+        <a href="mailto:gabrielgdasneves@gmail.com?subject=Plena%20Health%20Interactive%20Simulator">gabrielgdasneves@gmail.com</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const SHIFT_MINUTES = 480;
+      const FIXED_DT = 0.25;
+      const SEED_BASE = 208;
+
+      function roundedRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      const TYPES = {
+        fax:   { color: "#0284c7", label: "Fax/Ref",   baseMin: 3.2, automatable: true },
+        sched: { color: "#64748b", label: "Schedule",  baseMin: 3.8, automatable: true },
+        comp:  { color: "#d97706", label: "Comp/Bill", baseMin: 8.5, automatable: true, partial: true },
+        coord: { color: "#7c3aed", label: "Patient",   baseMin: 5.8, automatable: false }
+      };
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const ui = {
+        volSlider: document.getElementById("volSlider"),
+        staffSlider: document.getElementById("staffSlider"),
+        frictionSlider: document.getElementById("frictionSlider"),
+        autoSlider: document.getElementById("autoSlider"),
+        volVal: document.getElementById("volVal"),
+        staffVal: document.getElementById("staffVal"),
+        frictionVal: document.getElementById("frictionVal"),
+        autoVal: document.getElementById("autoVal"),
+        toggleBtn: document.getElementById("toggleBtn"),
+        rushBtn: document.getElementById("rushBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+        shiftClock: document.getElementById("shiftClock"),
+        manualCanvas: document.getElementById("manualCanvas"),
+        plenaCanvas: document.getElementById("plenaCanvas"),
+        chartCanvas: document.getElementById("chartCanvas"),
+        manualUtil: document.getElementById("manualUtil"),
+        plenaUtil: document.getElementById("plenaUtil"),
+        mBacklog: document.getElementById("mBacklog"),
+        mWait: document.getElementById("mWait"),
+        mCoordPct: document.getElementById("mCoordPct"),
+        pBacklog: document.getElementById("pBacklog"),
+        pWait: document.getElementById("pWait"),
+        pCoordPct: document.getElementById("pCoordPct"),
+        hoursShift: document.getElementById("hoursShift"),
+        hoursMonth: document.getElementById("hoursMonth"),
+        autoResolved: document.getElementById("autoResolved"),
+        escalatedCount: document.getElementById("escalatedCount")
+      };
+
+      function getParams() {
+        return {
+          volDay: Number(ui.volSlider.value),
+          staff: Number(ui.staffSlider.value),
+          friction: Number(ui.frictionSlider.value) / 100,
+          coverage: Number(ui.autoSlider.value) / 100
+        };
+      }
+
+      function createClinicState(isPlena, staffCount) {
+        return {
+          isPlena,
+          queue: [],
+          servers: Array.from({ length: staffCount }, () => ({ task: null, remaining: 0 })),
+          agentActive: [],
+          doneParticles: [],
+          completed: 0,
+          autoResolved: 0,
+          escalated: 0,
+          coordWaits: [],
+          busyMinutesTotal: 0,
+          coordMinutesTotal: 0,
+          adminMinutesSaved: 0,
+          backlogHistory: []
+        };
+      }
+
+      let simTime = 0;
+      let simAccum = 0;
+      let running = true;
+      let rng = mulberry32(SEED_BASE);
+      let nextTaskId = 1;
+      let manual = null;
+      let plena = null;
+      let lastHistoryMin = -1;
+      let rushMinutesLeft = 0;
+
+      function updateLabels() {
+        const p = getParams();
+        ui.volVal.textContent = p.volDay + " items/day";
+        ui.staffVal.textContent = p.staff + " coordinators";
+        const fLabel = p.friction < 0.9 ? "Low" : p.friction > 1.15 ? "Peak" : "Typical";
+        ui.frictionVal.textContent = fLabel + " (" + p.friction.toFixed(1) + "×)";
+        ui.autoVal.textContent = Math.round(p.coverage * 100) + "%";
+      }
+
+      function resetSim() {
+        const p = getParams();
+        simTime = 0;
+        simAccum = 0;
+        lastHistoryMin = -1;
+        rushMinutesLeft = 0;
+        nextTaskId = 1;
+        rng = mulberry32(SEED_BASE);
+        manual = createClinicState(false, p.staff);
+        plena = createClinicState(true, p.staff);
+        running = true;
+        ui.toggleBtn.textContent = "Pause";
+        updateLabels();
+        updateMetricsDOM();
+      }
+
+      function spawnTask(typeKey, p) {
+        const spec = TYPES[typeKey];
+        const jitter = 0.75 + rng() * 0.5;
+        const duration = spec.baseMin * jitter * (typeKey === "comp" || typeKey === "fax" ? p.friction : 1);
+        const id = nextTaskId++;
+        const autoRoll = rng();
+
+        manual.queue.push({ id, type: typeKey, arrivedAt: simTime, duration, escalated: false });
+
+        if (!spec.automatable) {
+          plena.queue.push({ id, type: typeKey, arrivedAt: simTime, duration, escalated: false });
+        } else {
+          const effectiveCoverage = spec.partial ? p.coverage * 0.76 : p.coverage;
+          if (autoRoll < effectiveCoverage) {
+            plena.autoResolved++;
+            plena.adminMinutesSaved += duration;
+            plena.agentActive.push({ type: typeKey, progress: 0, lane: Math.floor(rng() * 3) });
+          } else {
+            const reducedDuration = spec.partial ? Math.max(2.2, duration * 0.36) : duration * 0.62;
+            plena.escalated++;
+            plena.adminMinutesSaved += Math.max(0, duration - reducedDuration);
+            plena.queue.push({ id, type: typeKey, arrivedAt: simTime, duration: reducedDuration, escalated: true });
+          }
+        }
+      }
+
+      function stepClinic(state, dtMin) {
+        for (const srv of state.servers) {
+          if (!srv.task && state.queue.length > 0) {
+            const next = state.queue.shift();
+            srv.task = next;
+            srv.remaining = next.duration;
+            if (next.type === "coord") state.coordWaits.push(simTime - next.arrivedAt);
+          }
+          if (srv.task) {
+            const worked = Math.min(dtMin, srv.remaining);
+            state.busyMinutesTotal += worked;
+            if (srv.task.type === "coord") state.coordMinutesTotal += worked;
+            srv.remaining -= dtMin;
+            if (srv.remaining <= 0) {
+              state.completed++;
+              state.doneParticles.push({
+                color: TYPES[srv.task.type].color,
+                life: 1.0,
+                yOffset: (Math.random() - 0.5) * 40
+              });
+              srv.task = null;
+              srv.remaining = 0;
+            }
+          }
+        }
+        for (let i = state.agentActive.length - 1; i >= 0; i--) {
+          state.agentActive[i].progress += dtMin * 0.45;
+          if (state.agentActive[i].progress >= 1) state.agentActive.splice(i, 1);
+        }
+        for (let i = state.doneParticles.length - 1; i >= 0; i--) {
+          state.doneParticles[i].life -= dtMin * 0.35;
+          if (state.doneParticles[i].life <= 0) state.doneParticles.splice(i, 1);
+        }
+      }
+
+      function stepSimulation(dtMin) {
+        if (simTime >= SHIFT_MINUTES) {
+          running = false;
+          ui.toggleBtn.textContent = "Replay Day";
+          return;
+        }
+        const p = getParams();
+        const rushBoost = rushMinutesLeft > 0 ? 1.85 : 1.0;
+        if (rushMinutesLeft > 0) rushMinutesLeft = Math.max(0, rushMinutesLeft - dtMin);
+
+        const wave = 1 + 0.24 * Math.sin((simTime / SHIFT_MINUTES) * Math.PI * 2 - 0.5);
+        const basePerMin = (p.volDay / SHIFT_MINUTES) * wave * rushBoost;
+        const rates = {
+          fax:   basePerMin * 0.44 * p.friction,
+          sched: basePerMin * 0.34,
+          comp:  basePerMin * 0.14 * p.friction,
+          coord: basePerMin * 0.20
+        };
+
+        for (const [key, lambda] of Object.entries(rates)) {
+          const prob = Math.min(0.95, lambda * dtMin);
+          if (rng() < prob) spawnTask(key, p);
+        }
+
+        stepClinic(manual, dtMin);
+        stepClinic(plena, dtMin);
+        simTime = Math.min(SHIFT_MINUTES, simTime + dtMin);
+
+        const minBucket = Math.floor(simTime / 4);
+        if (minBucket > lastHistoryMin) {
+          lastHistoryMin = minBucket;
+          manual.backlogHistory.push({ t: simTime, q: manual.queue.length });
+          plena.backlogHistory.push({ t: simTime, q: plena.queue.length });
+        }
+      }
+
+      function drawArena(canvas, state) {
+        const ctx = canvas.getContext("2d");
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(280, Math.round(rect.width));
+        const h = Math.round(rect.height);
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const queueEndX = state.isPlena ? w * 0.56 : w * 0.58;
+        const staffX = w * 0.72;
+        const doneX = w * 0.90;
+
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(queueEndX + 12, 16);
+        ctx.lineTo(queueEndX + 12, h - 16);
+        ctx.stroke();
+
+        ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "left";
+        ctx.fillText("INTAKE QUEUE (" + state.queue.length + ")", 14, 22);
+        ctx.textAlign = "center";
+        ctx.fillText("OPS STAFF", staffX, 22);
+        ctx.fillText("DONE", doneX, 22);
+
+        const queueBottomY = state.isPlena ? h - 66 : h - 18;
+        if (state.isPlena) {
+          const laneY = h - 54;
+          ctx.fillStyle = "#f0fdfa";
+          ctx.strokeStyle = "#99f6e4";
+          ctx.lineWidth = 1;
+          roundedRectPath(ctx, 12, laneY, w - 24, 42, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#0f766e";
+          ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("PLENA AI OS · AUTO-HANDLED: " + state.autoResolved, 22, laneY + 15);
+
+          for (const pulse of state.agentActive) {
+            const px = 26 + pulse.progress * (w - 58);
+            const py = laneY + 28 + (pulse.lane - 1) * 4;
+            ctx.beginPath();
+            ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+            ctx.fillStyle = TYPES[pulse.type].color;
+            ctx.fill();
+          }
+        }
+
+        const maxCols = Math.max(8, Math.floor((queueEndX - 24) / 14));
+        const maxRows = Math.max(4, Math.floor((queueBottomY - 38) / 14));
+        const maxVisible = maxCols * maxRows;
+        const visibleCount = Math.min(state.queue.length, maxVisible);
+
+        for (let i = 0; i < visibleCount; i++) {
+          const task = state.queue[i];
+          const col = Math.floor(i / maxRows);
+          const row = i % maxRows;
+          const x = queueEndX - 6 - col * 14;
+          const y = 40 + row * 14;
+          ctx.beginPath();
+          ctx.arc(x, y, 4.8, 0, Math.PI * 2);
+          ctx.fillStyle = TYPES[task.type].color;
+          ctx.fill();
+          if (task.escalated) {
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+        }
+
+        if (state.queue.length > maxVisible) {
+          ctx.fillStyle = "#dc2626";
+          ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("+" + (state.queue.length - maxVisible) + " overflow", 14, queueBottomY - 4);
+        }
+
+        const n = state.servers.length;
+        const topY = 44;
+        const availH = (state.isPlena ? h - 108 : h - 62);
+        const stepY = n > 1 ? availH / (n - 1) : 0;
+
+        state.servers.forEach((srv, idx) => {
+          const cy = n === 1 ? topY + availH / 2 : topY + idx * stepY;
+          roundedRectPath(ctx, staffX - 24, cy - 11, 48, 22, 6);
+          ctx.fillStyle = srv.task ? "#f8fafc" : "#f1f5f9";
+          ctx.strokeStyle = srv.task ? TYPES[srv.task.type].color : "#cbd5e1";
+          ctx.lineWidth = srv.task ? 2 : 1;
+          ctx.fill();
+          ctx.stroke();
+
+          if (srv.task) {
+            ctx.beginPath();
+            ctx.arc(staffX - 10, cy, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = TYPES[srv.task.type].color;
+            ctx.fill();
+            const pct = Math.max(0.08, Math.min(1, 1 - srv.remaining / Math.max(0.1, srv.task.duration)));
+            ctx.fillStyle = "#e2e8f0";
+            ctx.fillRect(staffX - 1, cy - 3, 19, 6);
+            ctx.fillStyle = TYPES[srv.task.type].color;
+            ctx.fillRect(staffX - 1, cy - 3, 19 * pct, 6);
+          } else {
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "500 9.5px ui-monospace, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText("IDLE", staffX, cy + 3);
+          }
+        });
+
+        const doneCenterY = topY + availH / 2;
+        for (const dp of state.doneParticles) {
+          ctx.globalAlpha = Math.max(0, dp.life);
+          ctx.beginPath();
+          ctx.arc(doneX - 18 * dp.life, doneCenterY + dp.yOffset, 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = dp.color;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 18px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(String(state.completed + state.autoResolved), doneX, doneCenterY + 6);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "500 10px ui-monospace, monospace";
+        ctx.fillText("tasks", doneX, doneCenterY + 20);
+      }
+
+      function drawBacklogChart() {
+        const canvas = ui.chartCanvas;
+        const ctx = canvas.getContext("2d");
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(260, Math.round(rect.width));
+        const h = Math.round(rect.height);
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { l: 38, r: 16, t: 16, b: 24 };
+        const plotW = w - pad.l - pad.r;
+        const plotH = h - pad.t - pad.b;
+
+        let maxQ = 15;
+        for (const pt of manual.backlogHistory) if (pt.q > maxQ) maxQ = pt.q;
+        for (const pt of plena.backlogHistory) if (pt.q > maxQ) maxQ = pt.q;
+        maxQ = Math.ceil(maxQ / 10) * 10;
+
+        const xOf = (t) => pad.l + (t / SHIFT_MINUTES) * plotW;
+        const yOf = (q) => pad.t + plotH - (q / maxQ) * plotH;
+
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#64748b";
+        for (let i = 0; i <= 3; i++) {
+          const val = Math.round((maxQ / 3) * i);
+          const y = yOf(val);
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(w - pad.r, y);
+          ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(String(val), pad.l - 6, y + 3.5);
+        }
+
+        ctx.textAlign = "center";
+        for (const hr of [0, 2, 4, 6, 8]) {
+          ctx.fillText(String(8 + hr).padStart(2, "0") + ":00", xOf(hr * 60), h - 7);
+        }
+
+        function plotSeries(hist, color) {
+          if (hist.length < 2) return;
+          ctx.beginPath();
+          hist.forEach((pt, idx) => {
+            const x = xOf(pt.t), y = yOf(pt.q);
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+
+        plotSeries(manual.backlogHistory, "#dc2626");
+        plotSeries(plena.backlogHistory, "#0f766e");
+      }
+
+      function avg(arr) {
+        if (!arr.length) return 0;
+        return arr.reduce((a, b) => a + b, 0) / arr.length;
+      }
+
+      function updateMetricsDOM() {
+        const p = getParams();
+        const totalCap = Math.max(0.01, simTime * p.staff);
+        const mUtil = Math.min(100, Math.round((manual.busyMinutesTotal / totalCap) * 100));
+        const pUtil = Math.min(100, Math.round((plena.busyMinutesTotal / totalCap) * 100));
+
+        const mCoordShare = manual.busyMinutesTotal > 0 ? Math.round((manual.coordMinutesTotal / manual.busyMinutesTotal) * 100) : 0;
+        const pCoordShare = plena.busyMinutesTotal > 0 ? Math.round((plena.coordMinutesTotal / plena.busyMinutesTotal) * 100) : 0;
+
+        const hh = String(8 + Math.floor(simTime / 60)).padStart(2, "0");
+        const mm = String(Math.floor(simTime % 60)).padStart(2, "0");
+        ui.shiftClock.textContent = "Clinic " + hh + ":" + mm + " / 16:00" + (rushMinutesLeft > 0 ? " · FAX SURGE" : "");
+
+        ui.manualUtil.textContent = "Staff Load: " + mUtil + "%";
+        ui.plenaUtil.textContent = "Staff Load: " + pUtil + "%";
+
+        ui.mBacklog.textContent = String(manual.queue.length);
+        ui.mWait.textContent = avg(manual.coordWaits).toFixed(1) + "m";
+        ui.mCoordPct.textContent = mCoordShare + "%";
+
+        ui.pBacklog.textContent = String(plena.queue.length);
+        ui.pWait.textContent = avg(plena.coordWaits).toFixed(1) + "m";
+        ui.pCoordPct.textContent = pCoordShare + "%";
+
+        const scaleToShift = simTime > 15 ? SHIFT_MINUTES / simTime : 1;
+        const hrsSavedShift = (plena.adminMinutesSaved / 60) * (simTime >= SHIFT_MINUTES ? 1 : scaleToShift);
+        ui.hoursShift.textContent = hrsSavedShift.toFixed(1) + " hrs";
+        ui.hoursMonth.textContent = Math.round(hrsSavedShift * 22) + " hrs";
+        ui.autoResolved.textContent = String(plena.autoResolved);
+        ui.escalatedCount.textContent = String(plena.escalated);
+      }
+
+      let lastTs = performance.now();
+      function frame(ts) {
+        const elapsedSec = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (running) {
+          simAccum += elapsedSec * 14;
+          while (simAccum >= FIXED_DT && running) {
+            stepSimulation(FIXED_DT);
+            simAccum -= FIXED_DT;
+          }
+          updateMetricsDOM();
+        }
+        drawArena(ui.manualCanvas, manual);
+        drawArena(ui.plenaCanvas, plena);
+        drawBacklogChart();
+        requestAnimationFrame(frame);
+      }
+
+      ui.toggleBtn.addEventListener("click", () => {
+        if (simTime >= SHIFT_MINUTES) { resetSim(); return; }
+        running = !running;
+        ui.toggleBtn.textContent = running ? "Pause" : "Resume";
+      });
+
+      ui.rushBtn.addEventListener("click", () => {
+        rushMinutesLeft = 45;
+        if (!running && simTime < SHIFT_MINUTES) {
+          running = true;
+          ui.toggleBtn.textContent = "Pause";
+        }
+      });
+
+      ui.resetBtn.addEventListener("click", resetSim);
+      for (const el of [ui.volSlider, ui.staffSlider, ui.frictionSlider, ui.autoSlider]) {
+        el.addEventListener("input", resetSim);
+      }
+
+      resetSim();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
