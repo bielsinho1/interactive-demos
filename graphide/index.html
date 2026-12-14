@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Agent-Era CI Bottleneck &amp; Test-Level Splitting Simulator — Prototype for Graphide</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --line: #e2e8f0;
+      --graph: #16a34a;
+      --graph-soft: #dcfce7;
+      --gha: #dc2626;
+      --gha-soft: #fee2e2;
+      --boot: #94a3b8;
+      --straggler: #d97706;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 18px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #15803d;
+      background: var(--graph-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 710px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--surface-alt); }
+    button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+    button.primary:hover { background: #1e293b; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .ctrl label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .ctrl label span {
+      font-family: var(--mono);
+      color: #15803d;
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+    }
+
+    .ctrl .hint {
+      font-size: 11.5px;
+      color: var(--subtle);
+      margin-top: 3px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--graph);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .sw { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+    .clock {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .race-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .race-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #fafafa;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .race-title { font-weight: 700; font-size: 14.5px; }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill.good { background: var(--graph-soft); color: #15803d; }
+
+    #ciCanvas {
+      width: 100%;
+      height: 310px;
+      display: block;
+      background: #ffffff;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .kpi.hi {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .kpi-k {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--subtle);
+    }
+
+    .kpi-v {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 3px;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .kpi-v.bad { color: var(--gha); }
+    .kpi-v.good { color: #15803d; }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    summary { cursor: pointer; font-weight: 600; color: var(--ink); font-size: 13px; }
+    details ul { margin: 10px 0 4px; padding-left: 18px; }
+    details li { margin-bottom: 4px; }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    footer a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 820px) {
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
+      .summary-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="badge">Interactive Prototype · Built for Graphide</div>
+        <h1>Why Coding Agents Stall on Standard GitHub Actions—and How Test-Level Splitting Breaks the Floor</h1>
+        <p class="subtitle">
+          When coding agents open dozens of PRs a day, every fix-and-retest loop pays a cold VM boot,
+          dependency install, and serial test queue. Compare standard runners against Graphide's warm
+          sticky-disk microVMs splitting every test across parallel workers.
+        </p>
+      </div>
+      <div class="actions">
+        <button id="replayBtn" class="primary" type="button">Replay CI Run</button>
+        <button id="toggleBtn" type="button">Pause</button>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="CI workload parameters">
+      <div class="ctrl">
+        <label for="testsSlider">Tests in Suite <span id="testsVal">180 tests</span></label>
+        <input id="testsSlider" type="range" min="60" max="360" step="20" value="180">
+        <div class="hint">Heavy-tailed duration mix (fast unit + slow E2E stragglers)</div>
+      </div>
+      <div class="ctrl">
+        <label for="coldSlider">Cold Boot + Deps Install <span id="coldVal">3.0 min</span></label>
+        <input id="coldSlider" type="range" min="10" max="50" step="5" value="30">
+        <div class="hint">Paid on every standard GitHub Actions run vs. ~8s warm sticky disk</div>
+      </div>
+      <div class="ctrl">
+        <label for="vmsSlider">Graphide MicroVMs <span id="vmsVal">48 workers</span></label>
+        <input id="vmsSlider" type="range" min="8" max="96" step="8" value="48">
+        <div class="hint">Throwaway microVMs spun up per PR; wall time hits longest single test</div>
+      </div>
+      <div class="ctrl">
+        <label for="prsSlider">Agent + Dev PR Runs / Day <span id="prsVal">45 runs/day</span></label>
+        <input id="prsSlider" type="range" min="10" max="150" step="5" value="45">
+        <div class="hint">Coding agents run push → fail → fix → push loops continuously</div>
+      </div>
+    </section>
+
+    <div class="strip">
+      <div class="legend">
+        <span class="leg-item"><span class="sw" style="background:var(--boot)"></span> Cold Boot &amp; Deps Install</span>
+        <span class="leg-item"><span class="sw" style="background:#3b82f6"></span> Standard Tests</span>
+        <span class="leg-item"><span class="sw" style="background:var(--straggler)"></span> Longest Single Test (Amdahl Floor)</span>
+        <span class="leg-item"><span class="sw" style="background:var(--graph)"></span> Finished / Ready to Merge</span>
+      </div>
+      <div class="clock" id="simClock">Elapsed: 0.0 min</div>
+    </div>
+
+    <section class="race-card">
+      <div class="race-head">
+        <div class="race-title">Live PR Execution Timeline (Same Test Suite, Same Longest Test)</div>
+        <span class="pill good" id="speedupBadge">0.0× faster</span>
+      </div>
+      <canvas id="ciCanvas" width="1080" height="310"></canvas>
+    </section>
+
+    <section class="summary-grid">
+      <div class="kpi">
+        <div class="kpi-k">Standard GitHub Actions</div>
+        <div class="kpi-v bad" id="ghaTime">0.0 min</div>
+        <div class="kpi-sub">2 standard runners + cold boot</div>
+      </div>
+      <div class="kpi hi">
+        <div class="kpi-k">Graphide Warm MicroVMs</div>
+        <div class="kpi-v good" id="graphTime">0.0 min</div>
+        <div class="kpi-sub" id="floorSub">Bound by longest test</div>
+      </div>
+      <div class="kpi hi">
+        <div class="kpi-k">CI Speedup</div>
+        <div class="kpi-v good" id="speedupVal">0.0×</div>
+        <div class="kpi-sub">Drop-in GitHub Actions replacement</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-k">Agent/Dev Wait Saved / Mo</div>
+        <div class="kpi-v" id="hoursMonth">0 hrs</div>
+        <div class="kpi-sub">Across 22 engineering days</div>
+      </div>
+    </section>
+
+    <details>
+      <summary>Scheduling model &amp; transparent assumptions</summary>
+      <ul>
+        <li><strong>Deterministic heavy-tailed suite (Seed #77):</strong> Most unit tests finish in 2–12 seconds, while ~8% of integration/E2E tests take 30–78 seconds—matching real repositories where a handful of slow tests dominate wall-clock time once parallelism scales.</li>
+        <li><strong>Longest-Processing-Time (LPT) scheduling:</strong> Standard GitHub Actions runs on 2 runners after paying the configured cold boot + dependency install tax. Graphide uses warm sticky disks (~8 seconds warm attach) and splits individual tests across <em>W</em> resizable microVMs—driving wall-clock time straight to the theoretical Amdahl floor (warm attach + longest single test).</li>
+        <li><strong>Production wiring:</strong> Plugging in a repo's real JUnit XML / GitHub Actions timing trace turns this simulator into an exact per-repo speedup estimator right on Graphide's landing page.</li>
+      </ul>
+    </details>
+
+    <footer>
+      <span>Unlisted concept prototype built for Graphide by <strong>Gabriel Neves</strong>.</span>
+      <span>
+        <a href="../index.html">More interactive work</a> ·
+        <a href="mailto:gabrielgdasneves@gmail.com?subject=Graphide%20Interactive%20CI%20Simulator">gabrielgdasneves@gmail.com</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const SEED = 77;
+      const WARM_BOOT_SEC = 8;
+      const GHA_RUNNERS = 2;
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function generateSuite(count) {
+        const rng = mulberry32(SEED);
+        const tests = [];
+        for (let i = 0; i < count; i++) {
+          const u = rng();
+          let sec;
+          if (u < 0.72) sec = 2.5 + rng() * 9.5;       // fast unit tests
+          else if (u < 0.92) sec = 12 + rng() * 18;    // medium service tests
+          else sec = 32 + rng() * 44;                  // slow E2E stragglers
+          tests.push({ id: i, dur: sec });
+        }
+        // Sort descending (LPT scheduling)
+        tests.sort((a, b) => b.dur - a.dur);
+        return tests;
+      }
+
+      function schedule(tests, workers, bootSec) {
+        const lanes = Array.from({ length: workers }, () => ({ end: bootSec, items: [] }));
+        for (const t of tests) {
+          let bestIdx = 0;
+          for (let i = 1; i < lanes.length; i++) {
+            if (lanes[i].end < lanes[bestIdx].end) bestIdx = i;
+          }
+          const lane = lanes[bestIdx];
+          lane.items.push({ id: t.id, start: lane.end, end: lane.end + t.dur, dur: t.dur });
+          lane.end += t.dur;
+        }
+        let makespan = bootSec;
+        for (const l of lanes) if (l.end > makespan) makespan = l.end;
+        return { lanes, makespan, bootSec };
+      }
+
+      const ui = {
+        testsSlider: document.getElementById("testsSlider"),
+        coldSlider: document.getElementById("coldSlider"),
+        vmsSlider: document.getElementById("vmsSlider"),
+        prsSlider: document.getElementById("prsSlider"),
+        testsVal: document.getElementById("testsVal"),
+        coldVal: document.getElementById("coldVal"),
+        vmsVal: document.getElementById("vmsVal"),
+        prsVal: document.getElementById("prsVal"),
+        replayBtn: document.getElementById("replayBtn"),
+        toggleBtn: document.getElementById("toggleBtn"),
+        simClock: document.getElementById("simClock"),
+        speedupBadge: document.getElementById("speedupBadge"),
+        ghaTime: document.getElementById("ghaTime"),
+        graphTime: document.getElementById("graphTime"),
+        floorSub: document.getElementById("floorSub"),
+        speedupVal: document.getElementById("speedupVal"),
+        hoursMonth: document.getElementById("hoursMonth"),
+        ciCanvas: document.getElementById("ciCanvas")
+      };
+
+      let ghaPlan = null;
+      let graphPlan = null;
+      let longestTestSec = 0;
+      let simSec = 0;
+      let playing = true;
+      let lastTs = performance.now();
+
+      function rebuild() {
+        const nTests = Number(ui.testsSlider.value);
+        const coldMin = Number(ui.coldSlider.value) / 10;
+        const vms = Number(ui.vmsSlider.value);
+        const prsDay = Number(ui.prsSlider.value);
+
+        ui.testsVal.textContent = nTests + " tests";
+        ui.coldVal.textContent = coldMin.toFixed(1) + " min";
+        ui.vmsVal.textContent = vms + " workers";
+        ui.prsVal.textContent = prsDay + " runs/day";
+
+        const suite = generateSuite(nTests);
+        longestTestSec = suite[0].dur;
+        ghaPlan = schedule(suite, GHA_RUNNERS, coldMin * 60);
+        graphPlan = schedule(suite, vms, WARM_BOOT_SEC);
+
+        const ghaMin = ghaPlan.makespan / 60;
+        const graphMin = graphPlan.makespan / 60;
+        const speedup = ghaMin / Math.max(0.05, graphMin);
+        const savedHrsMonth = Math.round(((ghaMin - graphMin) * prsDay * 22) / 60);
+
+        ui.ghaTime.textContent = ghaMin.toFixed(1) + " min";
+        ui.graphTime.textContent = graphMin.toFixed(1) + " min";
+        ui.floorSub.textContent = "Longest single test: " + Math.round(longestTestSec) + "s";
+        ui.speedupVal.textContent = speedup.toFixed(1) + "×";
+        ui.speedupBadge.textContent = speedup.toFixed(1) + "× faster (" + (ghaMin - graphMin).toFixed(1) + " min saved / PR)";
+        ui.hoursMonth.textContent = savedHrsMonth.toLocaleString("en-US") + " hrs";
+
+        simSec = 0;
+        playing = true;
+        ui.toggleBtn.textContent = "Pause";
+      }
+
+      function draw() {
+        const canvas = ui.ciCanvas;
+        const ctx = canvas.getContext("2d");
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(300, Math.round(rect.width));
+        const h = Math.round(rect.height);
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { l: 138, r: 24, t: 22, b: 30 };
+        const plotW = w - pad.l - pad.r;
+        const maxSec = ghaPlan.makespan * 1.05;
+        const xOf = (s) => pad.l + (s / maxSec) * plotW;
+
+        // Time gridlines
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#64748b";
+        const maxMin = Math.ceil(maxSec / 60);
+        const stepMin = maxMin > 16 ? 4 : maxMin > 8 ? 2 : 1;
+        for (let m = 0; m <= maxMin; m += stepMin) {
+          const x = xOf(m * 60);
+          if (x > w - pad.r) break;
+          ctx.beginPath();
+          ctx.moveTo(x, pad.t);
+          ctx.lineTo(x, h - pad.b);
+          ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.fillText(m + "m", x, h - 10);
+        }
+
+        // Section 1: Standard GitHub Actions (top band)
+        const ghaTop = 36;
+        const ghaBandH = 74;
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 12px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText("GitHub Actions", pad.l - 12, ghaTop + 26);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "500 10.5px ui-monospace, monospace";
+        ctx.fillText("2 runners · cold", pad.l - 12, ghaTop + 42);
+
+        const ghaLaneH = 26;
+        ghaPlan.lanes.forEach((lane, idx) => {
+          const y = ghaTop + idx * (ghaLaneH + 8);
+          // Cold boot bar
+          const bootEnd = Math.min(simSec, ghaPlan.bootSec);
+          if (bootEnd > 0) {
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillRect(xOf(0), y, Math.max(1, xOf(bootEnd) - xOf(0)), ghaLaneH);
+          }
+          for (const item of lane.items) {
+            if (item.start >= simSec) break;
+            const visEnd = Math.min(item.end, simSec);
+            const x1 = xOf(item.start);
+            const bw = Math.max(1.2, xOf(visEnd) - x1 - 0.5);
+            ctx.fillStyle = item.id === 0 ? "#d97706" : (simSec >= ghaPlan.makespan ? "#16a34a" : "#3b82f6");
+            ctx.fillRect(x1, y, bw, ghaLaneH);
+          }
+        });
+
+        // Divider
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.beginPath();
+        ctx.moveTo(14, 126);
+        ctx.lineTo(w - 14, 126);
+        ctx.stroke();
+
+        // Section 2: Graphide (bottom band — up to 24 visible compressed worker rows)
+        const grTop = 142;
+        const grAvailH = h - pad.b - grTop - 10;
+        const visibleLanes = Math.min(graphPlan.lanes.length, 24);
+        const lanePitch = grAvailH / visibleLanes;
+        const barH = Math.max(2.5, lanePitch - 1.5);
+
+        ctx.fillStyle = "#15803d";
+        ctx.font = "700 12px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText("Graphide", pad.l - 12, grTop + grAvailH * 0.45);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "500 10.5px ui-monospace, monospace";
+        ctx.fillText(graphPlan.lanes.length + " warm VMs", pad.l - 12, grTop + grAvailH * 0.45 + 16);
+
+        for (let i = 0; i < visibleLanes; i++) {
+          const lane = graphPlan.lanes[i];
+          const y = grTop + i * lanePitch;
+          // Warm attach sliver
+          const wb = Math.min(simSec, WARM_BOOT_SEC);
+          if (wb > 0) {
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillRect(xOf(0), y, Math.max(1.5, xOf(wb) - xOf(0)), barH);
+          }
+          for (const item of lane.items) {
+            if (item.start >= simSec) break;
+            const visEnd = Math.min(item.end, simSec);
+            const x1 = xOf(item.start);
+            const bw = Math.max(1.5, xOf(visEnd) - x1 - 0.4);
+            ctx.fillStyle = item.id === 0 ? "#d97706" : (simSec >= graphPlan.makespan ? "#16a34a" : "#3b82f6");
+            ctx.fillRect(x1, y, bw, barH);
+          }
+        }
+
+        // Graphide finish flag
+        if (simSec >= graphPlan.makespan) {
+          const gx = xOf(graphPlan.makespan);
+          ctx.strokeStyle = "#16a34a";
+          ctx.setLineDash([4, 3]);
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(gx, 130);
+          ctx.lineTo(gx, h - pad.b);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = "#15803d";
+          ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("DONE · " + (graphPlan.makespan / 60).toFixed(1) + "m (agent already on next PR)", gx + 8, grTop + 14);
+        }
+
+        // Playhead line
+        const px = xOf(Math.min(simSec, ghaPlan.makespan));
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px, pad.t);
+        ctx.lineTo(px, h - pad.b);
+        ctx.stroke();
+
+        ui.simClock.textContent = "Elapsed: " + (simSec / 60).toFixed(1) + " min / " + (ghaPlan.makespan / 60).toFixed(1) + " min";
+      }
+
+      function loop(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (playing) {
+          // Finish full GHA run in ~11 real seconds
+          const speed = ghaPlan.makespan / 11;
+          simSec += dt * speed;
+          if (simSec >= ghaPlan.makespan) {
+            simSec = ghaPlan.makespan;
+            playing = false;
+            ui.toggleBtn.textContent = "Replay";
+          }
+        }
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      ui.replayBtn.addEventListener("click", () => {
+        simSec = 0;
+        playing = true;
+        ui.toggleBtn.textContent = "Pause";
+      });
+
+      ui.toggleBtn.addEventListener("click", () => {
+        if (simSec >= ghaPlan.makespan) {
+          simSec = 0;
+          playing = true;
+          ui.toggleBtn.textContent = "Pause";
+          return;
+        }
+        playing = !playing;
+        ui.toggleBtn.textContent = playing ? "Pause" : "Resume";
+      });
+
+      for (const el of [ui.testsSlider, ui.coldSlider, ui.vmsSlider, ui.prsSlider]) {
+        el.addEventListener("input", rebuild);
+      }
+
+      rebuild();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
