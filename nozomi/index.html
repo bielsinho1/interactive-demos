@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gabriel Neves, application to Nozomi Health</title>
+<meta name="description" content="Gabriel Neves's application for the Junior B2B Content Marketer role at Nozomi Health: a retention calculator for Engagement OS, a LinkedIn carousel, and what an audit of the AI draft caught.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF; --ink:#1C1F1E; --soft:#565D5A; --rule:#DCE1DE;
+  --pen:#CB3D3D; --paper:#EFEAE0; --base:#9AA19E; --field:#F4F6F5;
+  --ease-out:cubic-bezier(0.215,0.61,0.355,1);
+}
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:dark; --bg:#151817; --ink:#ECEEEC; --soft:#A7AEAB; --rule:#2E3432;
+  --pen:#E3615B; --paper:#221F1A; --base:#6E7673; --field:#1E2221;}
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration-color:var(--pen);text-underline-offset:3px}
+a:hover{color:var(--pen)}
+:focus-visible{outline:2px solid var(--pen);outline-offset:3px;border-radius:2px}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}
+.in{max-width:1120px;margin:0 auto}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:750;letter-spacing:-0.02em}
+h1{font-size:clamp(32px,3.9vw,52px);max-width:17ch}
+h2{font-size:clamp(28px,3.4vw,40px);max-width:22ch;margin-bottom:18px}
+h3{font-size:20px;letter-spacing:-0.01em;margin-bottom:6px}
+p{margin:0 0 14px;max-width:66ch}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+code{font-size:.9em;overflow-wrap:anywhere}
+
+/* top */
+.top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;padding:18px max(5vw,16px);font-size:15px;border-bottom:1px solid var(--rule)}
+.top nav{display:flex;gap:18px;flex-wrap:wrap}
+.top b{font-weight:700}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,13fr);gap:clamp(28px,5vw,64px);align-items:start}
+.hero .lead{font-size:19px;margin-top:22px}
+.verdict{font-size:clamp(21px,2.3vw,26px);line-height:1.35;font-weight:500;margin:0 0 6px;max-width:30ch}
+.verdict b{font-weight:750;color:var(--pen);font-variant-numeric:tabular-nums}
+.chart{width:100%;height:clamp(220px,30vw,320px);display:block;margin:16px 0 4px}
+.chart text{font:13px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--soft)}
+.chart .end{font-weight:700;font-size:14px}
+.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-bottom:18px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px 26px}
+.controls label{display:flex;justify-content:space-between;font-size:15px;font-weight:600}
+.controls output{font-variant-numeric:tabular-nums;color:var(--pen)}
+.controls small{display:block;font-size:13px;color:var(--soft);line-height:1.4}
+input[type=range]{width:100%;accent-color:var(--pen);height:32px;margin:2px 0}
+.fineprint{font-size:14px;color:var(--soft);margin-top:18px;max-width:none}
+
+/* the cut: paper band */
+.paper{background:var(--paper)}
+.cuts{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:0}
+.cuts li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,4vw,56px);padding:26px 0;border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}
+.cuts li:last-child{border-bottom:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}
+.draft{font-size:clamp(19px,2vw,23px);line-height:1.4;color:var(--soft)}
+.draft s{text-decoration:none;background-image:linear-gradient(var(--pen),var(--pen));background-repeat:no-repeat;background-position:0 58%;background-size:0% 2.5px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size 600ms var(--ease-out)}
+.cuts li.seen .draft s{background-size:100% 2.5px}
+.cuts li:nth-child(2) .draft s{transition-delay:120ms}
+.cuts li:nth-child(3) .draft s{transition-delay:240ms}
+.where{display:block;font-size:13px;margin-top:8px}
+.fix{border-left:2px solid var(--pen);padding-left:18px}
+.fix p{margin:0;max-width:52ch}
+.fix .who{color:var(--pen);font-weight:700;font-size:15px;margin-bottom:4px}
+.rewrite-h{font-size:clamp(22px,2.4vw,28px);margin:48px 0 10px}
+.rewrite{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,4vw,56px);padding:24px 0;border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ink) 15%,transparent);margin-top:18px}
+.rewrite .draft{font-size:18px}
+.mine{font-size:18px;line-height:1.45;margin:0}
+.who{font-weight:700;font-size:15px;margin-bottom:6px}
+.why{margin-top:18px;font-size:17px}
+.held{margin-top:26px;font-size:18px}
+
+/* wiki */
+.two{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(28px,5vw,64px)}
+.flow{list-style:none;padding:0;margin:4px 0 0;counter-reset:f}
+.flow li{counter-increment:f;position:relative;padding:0 0 22px 48px}
+.flow li::before{content:counter(f);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:15px}
+.flow li:not(:last-child)::after{content:"";position:absolute;left:15px;top:34px;bottom:4px;width:2px;background:var(--rule)}
+.flow b{display:block;font-size:18px}
+.flow span{color:var(--soft);font-size:15px}
+.built{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 40px;margin-top:36px;padding:0;list-style:none}
+.built li{padding:12px 0;border-top:1px solid var(--rule)}
+.built a{font-weight:700}
+.built span{display:block;color:var(--soft);font-size:15px}
+
+/* fixes */
+.fixes{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:30px}
+.code{font-size:clamp(44px,5vw,60px);font-weight:800;line-height:1;color:var(--pen);letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
+.fixes p{font-size:16px;margin-top:10px}
+details{margin-top:26px;border-top:1px solid var(--rule);padding-top:14px}
+summary{cursor:pointer;font-weight:700;min-height:32px;list-style-position:outside}
+summary::marker{color:var(--pen)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:700}
+
+/* campaign */
+.lead-art{display:block;background:var(--paper);border-radius:12px;padding:clamp(24px,4vw,44px);margin:26px 0 24px;text-decoration:none}
+.lead-art span{display:block;font-size:15px;color:var(--soft)}
+.lead-art b{display:block;font-size:clamp(30px,4.6vw,54px);line-height:1.05;letter-spacing:-.03em;margin:8px 0 16px;max-width:16ch}
+.lead-art em{font-style:normal;font-weight:700;text-decoration:underline;text-decoration-color:var(--pen);text-underline-offset:4px}
+.path{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 32px}
+.path li{border-top:1px solid var(--rule);padding-top:12px;font-size:16px}
+.path b{display:block}
+.piece{font-size:22px;margin:36px 0 8px}
+.objects .piece{margin-top:0}
+
+/* objects */
+.objects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:28px;align-items:start}
+.obj{background:var(--bg);border:1px solid var(--rule);border-radius:10px;box-shadow:0 1px 0 var(--rule),0 12px 28px -18px rgba(0,0,0,.25);overflow:hidden}
+.obj-head{padding:14px 18px;border-bottom:1px solid var(--rule);font-size:14px;color:var(--soft);background:var(--field)}
+.obj-head b{color:var(--ink)}
+.obj-body{padding:18px;font-size:15.5px;line-height:1.55;white-space:pre-line}
+.avatar{display:flex;gap:12px;align-items:center;padding:16px 18px 0}
+.avatar i{width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-style:normal;font-weight:700}
+.avatar span{font-size:14px;color:var(--soft);line-height:1.3}
+.avatar b{display:block;color:var(--ink);font-size:15px}
+.caption{font-size:14px;color:var(--soft);margin:10px 2px 0}
+pre{background:var(--field);border:1px solid var(--rule);border-radius:8px;padding:16px;font-size:13px;line-height:1.5;overflow-x:auto;white-space:pre}
+.copy{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--ink);background:none;color:var(--ink);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer;margin-top:12px}
+.sources li{margin-bottom:8px;font-size:15px;max-width:80ch}
+
+footer{border-top:1px solid var(--rule);padding:28px max(5vw,16px) 48px;font-size:15px}
+footer .in{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+/* map */
+.hero-band .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.hero-band h1{max-width:18ch}
+.hero-band .lead{font-size:18px;margin:0;max-width:56ch}
+.maph{font-size:clamp(24px,2.6vw,32px);margin:clamp(36px,5vw,60px) 0 0;max-width:none}
+.map{margin:10px 0 0;padding:0}
+#mapc{display:block;width:100%}
+.linkbtn{font:inherit;background:none;border:0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--pen);text-underline-offset:3px;cursor:pointer;min-height:44px;padding:0}
+.story{list-style:none;margin:22px 0 26px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
+.story li{border-top:3px solid var(--pen);padding-top:14px}
+.story time{display:block;color:var(--pen);font-weight:700;font-size:15px}
+.story b{display:block;font-size:20px;line-height:1.25;margin:2px 0 8px}
+.story q,.story span{display:block;font-size:16px;line-height:1.5}
+.mapsay{font-size:18px;margin-top:14px;max-width:68ch}
+.mapnote{font-size:15px;color:var(--soft);margin:6px 0 0;max-width:80ch}
+.slides{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 0 14px;margin-top:20px}
+.slides img{flex:none;width:min(300px,74vw);height:auto;border-radius:8px;scroll-snap-align:start}
+
+.calc{align-items:start;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.calc .controls{grid-template-columns:minmax(0,1fr)}
+@media (max-width:820px){
+  .hero-band .intro{grid-template-columns:minmax(0,1fr)}
+  .story{grid-template-columns:minmax(0,1fr)}
+}
+
+@media (max-width:820px){
+  .hero,.two,.cuts li,.rewrite{grid-template-columns:minmax(0,1fr)}
+  .cuts li{gap:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto}
+  .draft s{background-size:100% 2.5px}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <span><b>Gabriel Gomes das Neves</b>, applying for Junior B2B Content Marketer</span>
+  <nav>
+    <a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a>
+    <a href="https://www.linkedin.com/in/gabriel-neves-ops/" target="_blank" rel="noopener">LinkedIn</a>
+    <a href="../index.html">Other projects</a>
+  </nav>
+</div>
+
+<section class="band hero-band">
+  <div class="in intro">
+    <h1>I pointed my AI system at Nozomi, then had its work audited.</h1>
+    <p class="lead">Hi, I'm Gabriel. I work in a hospital pharmacy in Brasília, Brazil, and I built an external brain: a kind of Wikipedia of my life that AI agents file, link and bring back when it matters. Here is how it works, what it made for Engagement OS, and what the first draft got wrong.</p>
+  </div>
+  <!-- VIDEO: quando o Gabriel gravar, o vídeo entra aqui, antes do mapa. -->
+  <div class="in" id="wiki">
+    <h2 class="maph">It remembers what I wrote weeks ago</h2>
+    <figure class="map" id="map">
+      <canvas id="mapc" role="img" aria-label="898 dots in rows, one for each note in Gabriel's wiki, oldest first, with a line linking a note from November 14 to one from December 21"></canvas>
+    </figure>
+    <p class="mapnote">Each dot is one of my 898 notes, oldest first, read like lines of text. The red line is one link out of 1,186.</p>
+    <ol class="story" id="story">
+      <li><time>November 14</time><b>I write about studying</b><q>I made a spreadsheet when I was studying. It was interesting to see the data, but my productivity dropped, because measuring so many things made me uncomfortable.</q></li>
+      <li><time>December 21</time><b>I write about streak apps</b><q>What bothers me most is this all-or-nothing premise. A streak doesn't break from lack of interest or discipline. It's life happening.</q></li>
+      <li class="link"><time>The same day</time><b>The wiki links the two</b><span>Different complaints, one idea: tracking can get in the way of the thing it tracks. That idea closes the carousel below.</span></li>
+    </ol>
+    <p class="mapsay">My only job is to feed it the life I'm living. Claude, Codex and Gemini do the filing and linking, in plain Markdown files I own, so nothing depends on a chatbot's memory. It works overnight too: on December 10 I left a research question at 11:02 pm, and by 5:42 am Claude had filed an answer with 14 source notes.</p>
+    <p class="mapnote">My notes are in Portuguese; the two quotes are shortened and translated. The rest stays private, because it's my life. <button type="button" class="linkbtn" id="replay">Play the map again</button></p>
+  </div>
+</section>
+
+<section class="band" id="calc" style="padding-top:0">
+  <div class="in">
+    <h2>What it made for Nozomi</h2>
+    <p>First, a retention calculator a GLP-1 clinic founder could play with before booking a call. Move the sliders.</p>
+  </div>
+  <div class="in two calc" style="margin-top:18px">
+    <div>
+      <p class="verdict" id="verdict">Out of 500 members, <b>41 more</b> are still with you at month 12.</p>
+      <p class="soft small" id="verdict2">At a 20% engagement effect, that is about $121k over the year. Launching in 4 weeks instead of 8 months adds about $61k.</p>
+      <svg class="chart" id="chart" role="img" aria-label="Share of members still active each month, with and without the engagement system"></svg>
+      <div class="legend">
+        <span><i style="background:var(--base)"></i>Published GLP-1 baseline</span>
+        <span><i style="background:var(--pen)"></i>With the engagement effect you choose</span>
+      </div>
+    </div>
+    <div>
+      <div class="controls">
+        <div><label for="s-members">Members <output id="v-members">500</output></label><input type="range" id="s-members" min="100" max="2000" step="50" value="500"></div>
+        <div><label for="s-arpu">Monthly fee <output id="v-arpu">$299</output></label><input type="range" id="s-arpu" min="60" max="600" step="1" value="299"></div>
+        <div><label for="s-friction">Drop-off pressure <output id="v-friction">1.00×</output></label><input type="range" id="s-friction" min="0.5" max="1.4" step="0.02" value="1"><small>1.00× matches published GLP-1 data</small></div>
+        <div><label for="s-effect">Engagement effect <output id="v-effect">20%</output></label><input type="range" id="s-effect" min="0" max="40" step="5" value="20"><small>My assumption, not a published figure. Try 0%.</small></div>
+        <div><label for="s-delay">Custom build time <output id="v-delay">8 months</output></label><input type="range" id="s-delay" min="6" max="10" step="1" value="8"><small>Engagement OS launches in about 4 weeks</small></div>
+      </div>
+      <p class="fineprint">An illustrative model, not a promise. The baseline curve comes from published GLP-1 persistence data. The engagement effect is my assumption, which is why it's a slider. It covers GLP-1 only, because I don't have comparable data for longevity or menopause programs. Method and sources are <a href="#sources">at the bottom</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="campaign" style="padding-top:0">
+  <div class="in">
+    <h2>One idea, turned into a campaign</h2>
+    <p>The idea comes from my job. A patient in a hospital bed doesn't have to decide, every day, to keep the treatment going, because nursing and pharmacy share that work. At home it all lands on one person, and the app counts the days they miss.</p>
+    <a class="lead-art" href="article/index.html"><span>The article, about 700 words</span><b>In the hospital, nobody needs a streak</b><em>Read it</em></a>
+    <ol class="path">
+      <li><b>Carousel and post</b> bring people to the article.</li>
+      <li><b>The article</b> makes the case and links to the calculator.</li>
+      <li><b>The newsletter</b> takes the idea to people who already read Nozomi.</li>
+      <li><b>The calculator</b> gives a founder their own numbers to bring to a call.</li>
+    </ol>
+    <p class="soft">What I'd watch: clicks from LinkedIn to the article, calculator visits, and how many of those become calls.</p>
+
+    <h3 class="piece">The carousel</h3>
+    <p>Six slides, written and drawn with Claude, using the fixes Max published in 2024.</p>
+    <div class="slides" tabindex="0" role="region" aria-label="Six carousel slides, scroll sideways">
+      <img src="carousel/slide-1.png" width="1080" height="1350" loading="lazy" alt="A nurse on 12-hour shifts breaks her daily streak three times a week. Two weeks of dots, with three empty ones each week.">
+      <img src="carousel/slide-2.png" width="1080" height="1350" loading="lazy" alt="She didn't lose interest. She went to work. The same two weeks as a shift calendar.">
+      <img src="carousel/slide-3.png" width="1080" height="1350" loading="lazy" alt="Same two weeks, counted two ways: a daily streak of 1, or 8 of 8 planned days.">
+      <img src="carousel/slide-4.png" width="1080" height="1350" loading="lazy" alt="A broken streak makes people less likely to keep going. It gets weaker when the app lets them repair it. Silverman and Barasch, 2023.">
+      <img src="carousel/slide-5.png" width="1080" height="1350" loading="lazy" alt="Three ways to count like life happens: flexible goals, a freeze, a way back.">
+      <img src="carousel/slide-6.png" width="1080" height="1350" loading="lazy" alt="What does your app say to someone who missed yesterday? If the answer is 0, the tracking is getting in the way of the habit it was meant to help.">
+    </div>
+    <p class="caption">Scroll sideways, or <a href="carousel/streak-carousel.pdf">open the PDF</a>. The nurse's schedule is an illustration.</p>
+
+    <div class="objects">
+      <div>
+        <h3 class="piece">The newsletter</h3>
+        <div class="obj">
+          <div class="obj-head"><b>In the hospital, nobody needs a streak</b><br>Nozomi Research Lab newsletter</div>
+          <div class="obj-body">Hi {{first_name}},
+
+A patient in a hospital bed doesn't have to remember their medication. The pharmacy prepares and delivers it, a nurse gives it, and each step checks something. If a dose isn't given, nobody treats it as the patient's failure.
+
+Then they go home, and all of that becomes one person's job.
+
+Most of what makes people stop a GLP-1 is outside an app's reach. In one study of 288 patients who stopped, 47.6% had cost or insurance trouble. But the weeks in between are where a product can carry some of the work:
+
+• Remind, so they don't have to remember.
+• Set goals by the week, around their real schedule.
+• Let them freeze a bad day.
+• When they go quiet, offer one small way back.
+
+This week's article explains why a counter that drops to zero does the opposite.
+
+Read: In the hospital, nobody needs a streak
+
+If you run a GLP-1 program, you can also try our retention calculator with your own numbers.
+
+The Nozomi Research Lab</div>
+        </div>
+      </div>
+      <div>
+        <h3 class="piece">The post, drafted for Max</h3>
+        <div class="obj">
+          <div class="avatar"><i>MM</i><span><b>Max Mamoyco</b>Founder and CEO, Nozomi Health</span></div>
+          <div class="obj-body">A nurse on 12-hour shifts breaks her daily streak three times a week.
+
+Not from lack of interest or discipline, but because she's living her life.
+
+Most streak apps are all or nothing. In health care, all or nothing is how you make the wrong decision.
+
+In everyday life, all or nothing is how you convince yourself you can't achieve anything.
+
+In 2024 I wrote that regular streaks don't work, because people inevitably break them. The research behind that article (Silverman and Barasch, 2023) found that people who see a broken streak are less likely to keep going than people who see an intact one. Letting them repair it narrows the gap.
+
+Duolingo handles this well with its streak freeze. Health apps need that slack even more, because side effects, shifts and travel don't wait for a good week. Three places to start:
+• Set goals by the week, not by the day.
+• Let people freeze a day.
+• Offer one extra action that brings the streak back.
+
+How do you handle missed days in your patient flows?</div>
+        </div>
+        <p class="caption">A sample in his voice, based only on what he has published. He hasn't seen or approved it.</p>
+      </div>
+    </div>
+
+    <details>
+      <summary>How I'd make this repeatable for the team</summary>
+      <p style="margin-top:12px">I wrote it down as a Claude Skill, a set of instructions Claude follows every time. In plain words:</p>
+      <ul>
+        <li>Start from one buyer and one question they actually ask.</li>
+        <li>Collect primary sources first. A number without a source doesn't go in.</li>
+        <li>Write the article, then turn it into a carousel, a newsletter and a post.</li>
+        <li>Keep clinical evidence, Nozomi's own case results and illustrative models clearly apart.</li>
+        <li>A person reads every claim before anything ships.</li>
+      </ul>
+      <p class="soft">Happy to share the file itself.</p>
+    </details>
+  </div>
+</section>
+
+<section class="band paper" id="cut">
+  <div class="in">
+    <h2>Four things the AI got wrong</h2>
+    <p>Gemini wrote the first draft of this application, and it looked ready to send. I had Claude audit it, then audit the corrected version again. The first two problems came up in the first pass. The last two survived it, and only the second pass caught them.</p>
+    <ol class="cuts">
+      <li>
+        <div class="draft">“<s>A lot of founders pushed back: ‘Duolingo proves streaks drive retention.’</s>”<span class="where">From the LinkedIn draft written for Max</span></div>
+        <div class="fix"><div class="who">Invented</div><p>That never happened. Real citations around a made-up anecdote make the anecdote look true, which is the dangerous part. The post now builds only on what Max published in 2024.</p></div>
+      </li>
+      <li>
+        <div class="draft">“<s>models a conservative 30% reduction in monthly churn hazard</s>”<span class="where">From the calculator's method note</span></div>
+        <div class="fix"><div class="who">Unsourced</div><p>No study measures that effect for an engagement platform, and every revenue figure depended on it. It's now the Engagement effect slider, starting lower and labelled as my assumption.</p></div>
+      </li>
+      <li>
+        <div class="draft">“<s>Three patterns we build into Engagement OS: weekly goals with streak repair…</s>”<span class="where">From the newsletter draft</span></div>
+        <div class="fix"><div class="who">Not in your product page</div><p>Your site mentions lessons, a 24/7 companion, challenges and rewards. It doesn't mention streak repair. The newsletter no longer claims it.</p></div>
+      </li>
+      <li>
+        <div class="draft">“<s>Duolingo is the usual counterexample</s>”<span class="where">From the LinkedIn draft written for Max</span></div>
+        <div class="fix"><div class="who">Contradicted Max</div><p>His 2024 article praises Duolingo's streak freeze. The draft had him arguing against his own example. The post now starts from the fixes he recommended.</p></div>
+      </li>
+    </ol>
+    <p class="held">What held up: all ten study citations exist, and every number quoted matches the paper's abstract. The website issues below were rechecked on December 21.</p>
+    <h3 class="rewrite-h">And one opening I pushed back on</h3>
+    <p>Fixing errors is half of it. The other half is noticing when the AI is just generic. This is the opening of the LinkedIn draft for Max.</p>
+    <div class="rewrite">
+      <div><div class="who soft">The AI's opening</div><p class="draft">In 2024 I wrote that streaks don't work in digital health.<br><br>The obvious counterexample is Duolingo. Here's the difference: nobody gets nauseous from missing a Spanish lesson.</p></div>
+      <div class="fix"><div class="who">Rebuilt from what I told it, then edited by me</div><p class="mine">A nurse on 12-hour shifts breaks her daily streak three times a week.<br><br>Not from lack of interest or discipline, but because she's living her life.<br><br>Most streak apps are all or nothing. In health care, all or nothing is how you make the wrong decision.<br><br>In everyday life, all or nothing is how you convince yourself you can't achieve anything.</p></div>
+    </div>
+    <p class="why">Why I changed it: I work 12-hour hospital shifts too, and what bothers me about streaks is the all-or-nothing premise: a broken streak is usually just life happening.</p>
+
+  </div>
+</section>
+
+<section class="band" id="built" style="padding-top:clamp(32px,4vw,56px)">
+  <div class="in">
+    <h2>Other things I've built</h2>
+    <p>Concept pieces I made on my own for health and tech companies, not client work. Each one explains a product's problem by letting you play with it.</p>
+    <ul class="built" style="margin-top:8px">
+      <li><a href="../plena/index.html">Plena Health</a><span>Simulator of a specialty clinic's referral queue.</span></li>
+      <li><a href="../remedy/index.html">Remedy</a><span>Pharmacy refill and prior-auth overload, informed by my hospital work.</span></li>
+      <li><a href="../blank-bio/index.html">Blank Bio</a><span>Explainer on statistical power for a Phase II trial.</span></li>
+      <li><a href="../ordo-labs/index.html">Ordo Labs</a><span>Quality-control traceability for a lab under 21 CFR Part 11.</span></li>
+      <li><a href="../ambral/index.html">Ambral</a><span>How silent churn hides inside B2B accounts.</span></li>
+      <li><a href="../graphide/index.html">Graphide</a><span>Splitting CI test suites across machines.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="fixes" style="padding-top:0">
+  <div class="in">
+    <h2>Three quick fixes for your sites</h2>
+    <p>Small things, each under an hour of dev time, that help both search engines and AI assistants read Nozomi correctly.</p>
+    <ul class="fixes">
+      <li><div class="code">500</div><p><code>nozomihealth.com/sitemap_index.xml</code> returns a server error, and <code>robots.txt</code> points crawlers straight to it. A redirect to the Studio sitemap fixes it.</p></li>
+      <li><div class="code">404</div><p>“How we work” and “Our approach” are in the Studio menu but return a not-found page. So does the About link on the Engagement OS site.</p></li>
+      <li><div class="code">0</div><p>Structured-data blocks on either site, and no <code>llms.txt</code>. Adding both gives ChatGPT, Perplexity and Gemini clean facts about Nozomi to cite.</p></li>
+    </ul>
+    <details>
+      <summary>Everything else I found, and a 90-day plan</summary>
+      <div class="scroll"><table>
+        <thead><tr><th>Where</th><th>What I saw</th><th>Suggested fix</th></tr></thead>
+        <tbody>
+          <tr><td>Engagement OS site</td><td>One URL in its sitemap, an empty meta description, no guides for its target clinics.</td><td>Add metadata and a resource hub organised by vertical.</td></tr>
+          <tr><td>Studio blog</td><td>Newest post shown is from December 2024; three URLs end in “-in-2024”.</td><td>Restart a steady cadence and refresh the top three guides.</td></tr>
+          <tr><td>Studio footer</td><td>The email link is written as <code>tel:m@nozomihealth.com</code>.</td><td>Change it to <code>mailto:</code>.</td></tr>
+          <tr><td>Perci case study</td><td>The page title says Pegasus AI, the copy says Perci.</td><td>Pick one name so search and AI tools match it.</td></tr>
+          <tr><td>“Streaks don't work!”</td><td>Describes Silverman and Barasch (2023) without naming them.</td><td>Add the citation. It makes the post easier to trust and to quote.</td></tr>
+        </tbody>
+      </table></div>
+      <h3 style="margin-top:22px">Days 1 to 30</h3>
+      <p>Fix the items above, publish <code>llms.txt</code>, refresh three old guides, and ship the campaign shown here.</p>
+      <h3>Days 31 to 60</h3>
+      <p>Two researched articles a week across GLP-1, longevity, menopause and AI coaching. Turn Barifix, Allbry, Spring of Life and Evva Health into short teardowns.</p>
+      <h3>Days 61 to 90</h3>
+      <p>Ask ChatGPT, Claude, Perplexity and Gemini 20 questions a buyer would ask, see where Nozomi is missing, and write to fill those gaps.</p>
+    </details>
+  </div>
+</section>
+
+<section class="band" id="sources" style="padding-top:0">
+  <div class="in">
+    <details>
+      <summary>How the calculator works, and its sources</summary>
+      <p style="margin-top:12px">The baseline is the share of members still active after 12 months: 35% at the default drop-off pressure, in line with the 64.8% one-year discontinuation in Rodriguez et al. (2025). Drop-off is heaviest in months 1 to 4, as in Gasoyan et al. (2024). The engagement curve reduces the monthly drop-off risk by the Engagement effect you choose. No study below measures that effect for an engagement platform. The closest evidence is text-message reminders improving medication adherence (Thakkar et al., 2016). Revenue is members still active times the monthly fee.</p>
+      <ul class="sources">
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/41760566/" target="_blank" rel="noopener">Marshall et al. (2026)</a>, J Manag Care Spec Pharm. 33,607 members; one-year persistence rose from 33.2% (2021) to 60.9% (first half of 2024).</li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/39888616/" target="_blank" rel="noopener">Rodriguez et al. (2025)</a>, JAMA Network Open. 125,474 adults; 64.8% one-year discontinuation without type 2 diabetes, 46.5% with it.</li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/38053443/" target="_blank" rel="noopener">Gasoyan et al. (2024)</a>, Obesity. 1,911 patients; persistence 44% at 3 months, 33% at 6, 19% at 12.</li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/40491239/" target="_blank" rel="noopener">Gasoyan et al. (2025)</a>, Obesity. One-year weight loss of 3.6% for early stoppers and 11.9% for those who stayed on treatment.</li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/41039650/" target="_blank" rel="noopener">Gasoyan et al. (2025)</a>, Obesity. 288 patients who stopped: 47.6% cost or insurance, 14.6% side effects, 11.8% shortages.</li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/35441470/" target="_blank" rel="noopener">Wilding et al. (2022)</a>, Diabetes Obes Metab. About two-thirds of lost weight regained a year after stopping semaglutide.</li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/32990635/" target="_blank" rel="noopener">Meyerowitz-Katz et al. (2020)</a>, JMIR. Pooled dropout of 43% across health apps for chronic disease.</li>
+        <li><a href="https://doi.org/10.1093/jcr/ucac029" target="_blank" rel="noopener">Silverman and Barasch (2023)</a>, Journal of Consumer Research. Broken streaks lower later engagement; letting people repair them softens the drop.</li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/26831740/" target="_blank" rel="noopener">Thakkar et al. (2016)</a>, JAMA Internal Medicine. Text reminders roughly doubled the odds of medication adherence across 16 trials.</li>
+        <li><a href="https://pubmed.ncbi.nlm.nih.gov/36658577/" target="_blank" rel="noopener">Belete et al. (2023)</a>, BMC Endocrine Disorders. Reminders improved adherence in type 2 diabetes across 9 trials.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="in">
+    <span>Thanks for reading. I'd be glad to walk you through it on a call.</span>
+    <span><a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a>&ensp;<a href="https://www.linkedin.com/in/gabriel-neves-ops/" target="_blank" rel="noopener">LinkedIn</a></span>
+  </div>
+</footer>
+
+<script>
+const GRAPH={"n":898,"a":252,"b":887};
+{
+const W=[0,1.55,1.45,1.25,1.05,0.9,0.82,0.78,0.74,0.7,0.68,0.65,0.63];
+const WS=W.slice(1).reduce((a,b)=>a+b,0);
+const $=id=>document.getElementById(id);
+const s={members:$("s-members"),arpu:$("s-arpu"),friction:$("s-friction"),effect:$("s-effect"),delay:$("s-delay")};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const money=v=>v>=1e6?"$"+(v/1e6).toFixed(2)+"M":"$"+Math.round(v/1000)+"k";
+
+function model(){
+  const m=+s.members.value,arpu=+s.arpu.value,f=+s.friction.value,eff=+s.effect.value/100,delay=+s.delay.value;
+  const H=Math.log(clamp(0.49-0.14*f,0.24,0.54));
+  let cw=0,base=[1],os=[1],rb=0,ro=0,rd=0;
+  const dm=Math.max(0,delay-1);
+  for(let i=1;i<=12;i++){
+    cw+=W[i]/WS;
+    const b=Math.exp(H*cw),o=Math.pow(b,1-eff);
+    base.push(b);os.push(o);
+    rb+=m*b*arpu;ro+=m*o*arpu;rd+=m*(i<=dm?b:o)*arpu;
+  }
+  return {m,base,os,more:Math.round(m*os[12])-Math.round(m*base[12]),lift:ro-rb,speed:ro-rd,delay};
+}
+
+const svg=$("chart");const NS="http://www.w3.org/2000/svg";
+let first=true;
+function draw(r){
+  const w=svg.clientWidth,h=svg.clientHeight,L=44,R=48,T=10,B=26;
+  const x=i=>L+(w-L-R)*i/12,y=v=>T+(h-T-B)*(1-v);
+  const path=a=>a.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("");
+  let g="";
+  [0,0.25,0.5,0.75,1].forEach(v=>{g+=`<line x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v*100}%</text>`});
+  [0,3,6,9,12].forEach(i=>{g+=`<text x="${x(i)}" y="${h-6}" text-anchor="middle">${i?"Month "+i:"Start"}</text>`});
+  const area=path(r.os)+r.base.slice().reverse().map((v,j)=>"L"+x(12-j).toFixed(1)+" "+y(v).toFixed(1)).join("")+"Z";
+  g+=`<path d="${area}" fill="var(--pen)" fill-opacity="0.1"/>`;
+  g+=`<path d="${path(r.base)}" fill="none" stroke="var(--base)" stroke-width="2.5"/>`;
+  g+=`<path id="osline" d="${path(r.os)}" fill="none" stroke="var(--pen)" stroke-width="3" stroke-linecap="round"/>`;
+  g+=`<text class="end" x="${x(12)+8}" y="${y(r.os[12])+5}" style="fill:var(--pen)">${Math.round(r.os[12]*100)}%</text>`;
+  g+=`<text class="end" x="${x(12)+8}" y="${y(r.base[12])+5}">${Math.round(r.base[12]*100)}%</text>`;
+  svg.innerHTML=g;
+  if(first&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    const p=$("osline"),len=p.getTotalLength();
+    p.style.strokeDasharray=len;p.style.strokeDashoffset=len;
+    p.getBoundingClientRect();
+    p.style.transition="stroke-dashoffset 900ms cubic-bezier(0.215,0.61,0.355,1) 150ms";
+    p.style.strokeDashoffset=0;
+  }
+  first=false;
+}
+
+function update(){
+  const r=model();
+  $("v-members").textContent=r.m.toLocaleString("en-US");
+  $("v-arpu").textContent="$"+s.arpu.value;
+  $("v-friction").textContent=(+s.friction.value).toFixed(2)+"×";
+  $("v-effect").textContent=s.effect.value+"%";
+  $("v-delay").textContent=r.delay+" months";
+  const v=$("verdict");
+  v.textContent="";
+  const add=(t,b)=>{const n=b?document.createElement("b"):document.createTextNode(t);if(b)n.textContent=t;v.appendChild(n)};
+  if(r.more<=0){add("Out of "+r.m.toLocaleString("en-US")+" members, the two curves match. ");add("With no engagement effect, there is no lift.",true)}
+  else{add("Out of "+r.m.toLocaleString("en-US")+" members, ");add(r.more+" more",true);add(" are still with you at month 12.")}
+  $("verdict2").textContent=r.more>0?"At a "+s.effect.value+"% engagement effect, that is about "+money(r.lift)+" over the year. Launching in 4 weeks instead of "+r.delay+" months adds about "+money(r.speed)+".":"Every revenue figure here depends on that assumption.";
+  draw(r);
+}
+
+Object.values(s).forEach(el=>el.addEventListener("input",update));
+const ro=new ResizeObserver(()=>draw(model()));ro.observe(svg);
+update();
+
+
+/* wiki map: one dot per note, oldest first, laid out like lines of text */
+const mc=$("mapc"),mctx=mc.getContext("2d");
+const col=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let MW=0,MH=0,pts=[],anim=null;
+function sizeMap(){
+  const dpr=Math.min(devicePixelRatio||1,2);MW=mc.clientWidth;
+  const per=MW<700?30:58,step=MW/per,rows=Math.ceil(GRAPH.n/per);
+  MH=Math.round(rows*step+34);mc.style.height=MH+"px";
+  mc.width=MW*dpr;mc.height=MH*dpr;mctx.setTransform(dpr,0,0,dpr,0,0);
+  pts=Array.from({length:GRAPH.n},(_,i)=>({x:(i%per+0.5)*step,y:17+(Math.floor(i/per)+0.5)*step,r:step*0.24}));
+}
+/* t goes 0 to 1: notes appear in order, then the old one, the new one, and the link */
+function paint(t){
+  const ink=col("--ink"),pen=col("--pen"),bg=col("--bg"),a=pts[GRAPH.a],b=pts[GRAPH.b];
+  mctx.clearRect(0,0,MW,MH);
+  const fill=Math.min(1,t/0.45),shown=Math.ceil(pts.length*fill);
+  mctx.fillStyle=ink;mctx.globalAlpha=0.3;
+  for(let i=0;i<shown;i++){if(i===GRAPH.a||i===GRAPH.b)continue;const p=pts[i];mctx.beginPath();mctx.arc(p.x,p.y,p.r,0,6.283);mctx.fill()}
+  mctx.globalAlpha=1;
+  const link=Math.max(0,Math.min(1,(t-0.7)/0.25));
+  if(link>0){
+    /* a curve that leaves the old note and lands on the new one, with a clear halo over the dots */
+    const cx=Math.min(MW*1.25,Math.max(a.x,b.x)+MW*0.6),cy=(a.y+b.y)/2;
+    const trace=()=>{mctx.beginPath();for(let i=0;i<=60*link;i++){const s=i/60,u=1-s,x=u*u*a.x+2*u*s*cx+s*s*b.x,y=u*u*a.y+2*u*s*cy+s*s*b.y;i?mctx.lineTo(x,y):mctx.moveTo(x,y)}mctx.stroke()};
+    mctx.lineCap="round";mctx.strokeStyle=bg;mctx.lineWidth=12;trace();mctx.strokeStyle=pen;mctx.lineWidth=3;trace()}
+  const tag=(p,s)=>{mctx.font='700 15px "Schibsted Grotesk",system-ui,sans-serif';const w=mctx.measureText(s).width+16,x=Math.max(0,Math.min(MW-w,p.x-w-12)),y=p.y-13;
+    mctx.fillStyle=pen;mctx.beginPath();mctx.roundRect(x,y,w,26,13);mctx.fill();mctx.fillStyle=bg;mctx.textAlign="left";mctx.fillText(s,x+8,y+18);
+    mctx.fillStyle=bg;mctx.beginPath();mctx.arc(p.x,p.y,11,0,6.283);mctx.fill();mctx.fillStyle=pen;mctx.beginPath();mctx.arc(p.x,p.y,8,0,6.283);mctx.fill()};
+  if(t>0.5)tag(a,"Nov 14");
+  if(t>0.62)tag(b,"Dec 21");
+}
+function play(){
+  cancelAnimationFrame(anim);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){paint(1);return}
+  const t0=performance.now(),dur=3200;
+  const step=now=>{const t=Math.min(1,(now-t0)/dur);paint(t);if(t<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+$("replay").addEventListener("click",()=>{mc.scrollIntoView({block:"center"});play()});
+let mapW=0;
+new ResizeObserver(()=>{if(mc.clientWidth===mapW)return;mapW=mc.clientWidth;cancelAnimationFrame(anim);sizeMap();paint(1)}).observe(mc);
+mapW=mc.clientWidth;sizeMap();paint(0);setTimeout(play,500);
+if(document.fonts)document.fonts.ready.then(()=>{if(!anim)paint(0)});
+
+const cuts=document.querySelectorAll(".cuts li");
+if("IntersectionObserver" in window){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("seen");io.unobserve(e.target)}}),{threshold:0.6});
+  cuts.forEach(c=>io.observe(c));
+}else cuts.forEach(c=>c.classList.add("seen"));
+}
+</script>
+</body>
+</html>
