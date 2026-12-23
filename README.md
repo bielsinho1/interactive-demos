@@ -33,4 +33,4 @@ node --test test/*.test.mjs
 
 They compare each model with something worked out separately. Examples are Erlang C and Pollaczek-Khinchine for the pharmacy queue, brute-force packing for the test machines, the ICH M10 acceptance rules on constructed lab runs, and printed t-table values for the trial.
 
-Built with AI coding tools. Fonts are under the SIL Open Font License, with a copy in each `fonts/` folder.
+Built with the help of AI tools. Fonts are under the SIL Open Font License, with a copy in each `fonts/` folder.
