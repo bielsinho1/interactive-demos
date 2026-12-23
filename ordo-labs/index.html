@@ -27,8 +27,9 @@
   <header class="intro">
     <h1>Where does this result come from?</h1>
     <noscript><p>This page computes everything in the browser, so it needs JavaScript. With it on, you can move the point where a peak ends and see whether the lab's report still stands.</p><img src="../home/img/ordo-labs.webp" alt="A chromatogram: one tall shaded peak between two blue limits at 2.020 and 2.230 minutes, and a small late shoulder left outside"></noscript>
-    <p>A lab measured a drug in one blood sample. To check itself, it also ran six samples of known strength. If too many read wrong, the whole batch is rejected.</p>
-    <p class="needs-js">Each reading starts as the area of a peak, and a person decided where one of the peaks ends. Drag <a href="#k-peaks">the blue line at 2.230</a> right, into the red band, and read the report again.</p>
+    <p id="finding" class="needs-js" aria-live="polite"></p>
+    <p class="needs-js"><button type="button" id="shortcut"></button></p>
+    <p>A lab checks itself with samples of known strength. If too many read wrong, the whole batch is rejected. The line decides how much of one such sample's peak is counted. <span class="needs-js"><a href="#k-peaks">Drag it yourself</a>.</span></p>
   </header>
 
   <div class="tray">
@@ -43,43 +44,49 @@
       <p id="basis"></p>
       <div class="sheet-foot">
         <p id="trail-note"></p>
+        <details id="sign-box"><summary>Sign this report</summary>
         <form id="sign" autocomplete="off">
           <label>Printed name <input id="sign-name" type="text" maxlength="60" required></label>
           <label>Meaning <select id="sign-meaning"><option>Review</option><option>Approval</option><option>Responsibility</option><option>Authorship</option></select></label>
           <button type="submit">Sign this version</button>
         </form>
+        </details>
         <p id="signature" aria-live="polite"></p>
       </div>
     </article>
   </div>
 
   <section id="thread" aria-label="Where the result comes from, step by step">
-    <details class="knot" id="k-top"><summary><span class="what"></span><span class="val"></span><span class="gloss"></span></summary><div class="open"></div></details>
-    <details class="knot" id="k-back"><summary><span class="what">Back-calculation</span><span class="val"></span><span class="gloss">Turning the instrument's reading into a concentration</span></summary><div class="open"></div></details>
-    <details class="knot" id="k-curve"><summary><span class="what">Calibration curve</span><span class="val"></span><span class="gloss">The line that links a reading to a concentration</span></summary><div class="open"></div></details>
-    <details class="knot" id="k-cals"><summary><span class="what">Calibrators</span><span class="val"></span><span class="gloss">Samples of known strength, used to draw that line</span></summary><div class="open"></div></details>
-    <details class="knot" id="k-ratio"><summary><span class="what">Peak area ratio</span><span class="val"></span><span class="gloss">The drug's peak over the internal standard, a marker added equally to every vial</span></summary><div class="open"></div></details>
+    <details class="knot" id="k-top"><summary><span class="what"></span><span class="val"></span></summary><div class="open"></div></details>
+    <details class="knot" id="k-back"><summary><span class="what">Back-calculation</span><span class="val"></span></summary><div class="open"></div></details>
+    <details class="knot" id="k-curve"><summary><span class="what">Calibration curve</span><span class="val"></span></summary><div class="open"></div></details>
+    <details class="knot" id="k-cals"><summary><span class="what">Calibrators</span><span class="val"></span></summary><div class="open"></div></details>
+    <details class="knot" id="k-ratio"><summary><span class="what">Peak area ratio</span><span class="val"></span></summary><div class="open"></div></details>
 
     <section class="knot" id="k-peaks" aria-labelledby="peaks-h">
       <div class="peaks-head">
         <h2 id="peaks-h">Two peaks in</h2>
         <label><span class="sr">Injection to follow</span><select id="follow"></select></label>
-        <button type="button" id="magnify" aria-pressed="false">Magnify the baseline</button>
-        <p class="gloss">A chromatogram: signal over time as each compound leaves the instrument</p>
+        <button type="button" id="magnify" aria-pressed="false" aria-label="Magnify the baseline">Magnify</button>
       </div>
       <div id="chart"></div>
       <p id="result" aria-live="polite"></p>
-      <p class="acts"><button type="button" id="cut-all">Use these analyte limits for every injection</button> <button type="button" id="to-auto">Return this injection to the method's limits</button></p>
     </section>
+  </section>
 
-    <section class="knot" id="k-raw" aria-labelledby="raw-h">
-      <h2 id="raw-h">The raw file</h2>
-      <p id="raw-note"></p>
-      <p>Its SHA-256 is a fingerprint: change one digit in the file and the whole code changes.</p>
-      <p id="raw-hash"></p>
-      <p><a id="raw-dl" download="synthetic-run-1.csv" href="#raw-h">Download the raw file</a> <span id="raw-dl-note"></span></p>
-      <h3>Change what happened in the lab</h3>
-      <p>These two rewrite the raw file itself, as if the day had gone differently. In a real lab nobody may do this, and the hash is how you would notice.</p>
+  <section id="folds">
+    <details class="fold" id="trail"><summary><span id="trail-sum"></span></summary>
+      <p>Changes stay in order, with the old value readable (21 CFR 11.10(e)) and a reason for each new integration (ICH M10, 3.3.6). The trail is lost when you reload.</p>
+      <ol id="entries"></ol>
+      <p id="chain"></p>
+      <p><button type="button" id="restart">Start again from the first version</button></p>
+    </details>
+
+    <details class="fold" id="more"><summary>Try other changes: carryover, extra analyte, tampering, 1,000 other runs</summary>
+      <h3>Every injection</h3>
+      <p><button type="button" id="cut-all">Use the analyte limits above for all 18 injections</button></p>
+      <h3>What happened in the lab</h3>
+      <p>These two rewrite the raw file, which nobody may do in a real lab. Its SHA-256, a fingerprint of the file, gives the change away.</p>
       <div class="lab">
         <label for="carry">Carryover, the share of each injection left behind for the next <output id="carry-out" for="carry"></output></label>
         <input type="range" id="carry" min="0" max="0.3" step="0.01" value="0">
@@ -87,33 +94,27 @@
         <input type="range" id="spike" min="-20" max="20" step="1" value="0">
       </div>
       <p id="blank-note"></p>
-    </section>
-  </section>
+      <p id="raw-hash"></p>
+      <p><a id="raw-dl" download="synthetic-run-1.csv" href="#more">Download the raw file</a> <span id="raw-dl-note"></span></p>
+      <h3>Tampering with the trail</h3>
+      <p><button type="button" id="tamper"></button></p>
+      <p id="tamper-note" aria-live="polite"></p>
+      <h3>1,000 other runs</h3>
+      <p>Each run is judged twice: with the method's limits, and with QC low 2 alone cut before the shoulder. First, up to two calibrators that miss their limit are rejected and the line is fitted again, as M10 asks.</p>
+      <p><button type="button" id="simulate">Draw 1,000 other runs</button></p>
+      <p id="simulated" aria-live="polite"></p>
+    </details>
 
-  <section id="trail" aria-labelledby="trail-h">
-    <h2 id="trail-h">Audit trail</h2>
-    <p>Every change to the record, in order. The FDA's rule on electronic records asks for the date, the time, the operator and the old value, still readable (21 CFR 11.10(e)). ICH M10 adds the reason each time a peak is integrated again (3.3.6). This one is running on what you do here. It stays in this browser tab and disappears when you reload.</p>
-    <ol id="entries"></ol>
-    <p id="chain" aria-live="polite"></p>
-    <p class="acts"><button type="button" id="tamper"></button> <button type="button" id="restart">Start again from the first version</button></p>
-  </section>
+    <details class="fold" id="method"><summary>Method, assumptions and rules used</summary>
+      <p>The traces have skewed peaks, one late compound from the plasma and random noise. Preparation error, noise and the size of the shoulder are my settings, so the 1,000-run count describes this model and no laboratory. A real run carries many study samples, follows a written integration procedure, and has a second person reviewing changes. M10 covers more than the four checks used here, including repeat tests of real study samples (incurred sample reanalysis).</p>
+      <p>Each trail entry carries a hash of itself and of the entry before it. That shows tampering only to someone who kept an earlier hash, because a person with full control of the file could rebuild the chain. The signature links a typed name to one version of the record without proving who typed it. This page is not a validated system.</p>
+      <ul class="sources">
+        <li><a href="https://database.ich.org/sites/default/files/M10_Guideline_Step4_2022_0524.pdf">ICH M10, Bioanalytical method validation and study sample analysis</a>, final version, 24 May 2022. Run acceptance 3.3.2, run contents 3.3.1, carryover 3.2.6, integration 3.3.6.</li>
+        <li>21 CFR Part 11: <a href="https://www.ecfr.gov/current/title-21/part-11/section-11.10">11.10 controls for closed systems</a>, <a href="https://www.ecfr.gov/current/title-21/part-11/section-11.50">11.50 what a signature must show</a>, <a href="https://www.ecfr.gov/current/title-21/part-11/section-11.70">11.70 linking a signature to its record</a>.</li>
+      </ul>
+    </details>
 
-  <section id="others" aria-labelledby="others-h">
-    <h2 id="others-h">Is this run special?</h2>
-    <p>Yes. I picked it because it sits close to the limit. To see how rare that is, the same model can draw 1,000 other runs and judge each one twice: with the method's limits, and with QC low 2 alone cut at the low point before the shoulder. Before judging, calibrators that miss their limit are rejected and the line is fitted again, as M10 asks. The model does this for two calibrators at most.</p>
-    <p><button type="button" id="simulate">Draw 1,000 other runs</button></p>
-    <p id="simulated" aria-live="polite"></p>
-  </section>
-
-  <section id="limits" aria-labelledby="limits-h">
-    <h2 id="limits-h">What this leaves out</h2>
-    <p>The traces are generated: skewed peaks, one late compound from the plasma, random noise. Preparation error, noise and the size of the shoulder are my settings, so the 1,000-run count describes this model and no laboratory. A real run carries many study samples, follows a written integration procedure, and has a second person reviewing changes. M10 covers more than the four checks used here, including repeat tests of real study samples (incurred sample reanalysis).</p>
-    <p>The hash chain shows that an entry was altered only to someone who kept an earlier hash. A person with full control of the file could rebuild the whole chain. The signature box links a typed name to one version of the record. It does not prove who typed it, and this page is not a validated system.</p>
-    <h2>Rules used</h2>
-    <ul class="sources">
-      <li><a href="https://database.ich.org/sites/default/files/M10_Guideline_Step4_2022_0524.pdf">ICH M10, Bioanalytical method validation and study sample analysis</a>, final version, 24 May 2022. Run acceptance 3.3.2, run contents 3.3.1, carryover 3.2.6, integration 3.3.6.</li>
-      <li>21 CFR Part 11: <a href="https://www.ecfr.gov/current/title-21/part-11/section-11.10">11.10 controls for closed systems</a>, <a href="https://www.ecfr.gov/current/title-21/part-11/section-11.50">11.50 what a signature must show</a>, <a href="https://www.ecfr.gov/current/title-21/part-11/section-11.70">11.70 linking a signature to its record</a>.</li>
-    </ul>
+    <p id="limit">The data are simulated, and this run was picked because it sits close to the limit. It shows what can happen, without saying how often it happens in a real lab.</p>
     <footer>
       <p>By Gabriel Neves. I work in a hospital pharmacy in Brasília and hold a certificate in ICH Good Clinical Practice. Concept piece I made on my own with Ordo Labs in mind. Not affiliated with them.</p>
       <p><a href="../index.html">All projects</a> <a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a> <a href="https://github.com/bielsinho1/interactive-demos/tree/main/ordo-labs">Source code</a></p>

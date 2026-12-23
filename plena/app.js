@@ -90,7 +90,7 @@ function newGame() {
   game = M.next(M.start(FAXES, { params, seed: SEED }));
   busy = false; handed = 0;
   stopped = null;
-  $('replay-body').hidden = true; $('replay-empty').hidden = false;
+  $('replay').hidden = true;
   $('restart').hidden = true; $('finish').hidden = false;
   render(true); say(moves(0));
 }
@@ -129,7 +129,7 @@ function render(fresh) {
     : `<b>Fax ${s.order.indexOf(s.desk) + 1} of ${s.order.length}</b>${f0.notes.length ? ', back on the desk' : unopened ? '' : ', the last one'}.<br> ${waiting ? `Waiting for ${plural(waiting, 'office')} to call back.` : 'No calls out.'}`;
   $('readcost').textContent = mins(s.p.read);
   const enough = handed >= STOP_AFTER;
-  $('finish').textContent = $('finish2').textContent = enough ? 'Stop here and see what you missed' : 'Let a clerk finish and show me the result';
+  $('finish').textContent = enough ? 'Stop here and see what you missed' : 'Let a clerk finish and show me the result';
   $('finish').classList.toggle('offer', enough);
 
   for (const [a, t] of Object.entries(TRAYS)) {
@@ -205,7 +205,7 @@ function finishForMe() {
 
 function resume() {
   game = stopped; stopped = null;
-  $('replay-body').hidden = true; $('replay-empty').hidden = false;
+  $('replay').hidden = true;
   $('restart').hidden = true; $('finish').hidden = false;
   say(['You are back where you stopped.']); render(true);
   $('desk').scrollIntoView();
@@ -221,7 +221,7 @@ document.addEventListener('keydown', (e) => {
   const hit = Object.entries(TRAYS).find(([, t]) => t.key.toLowerCase() === e.key.toLowerCase());
   if (hit) { e.preventDefault(); doAction(hit[0]); }
 });
-$('finish').onclick = $('finish2').onclick = finishForMe;
+$('finish').onclick = finishForMe;
 $('restart').onclick = () => { newGame(); $('desk').scrollIntoView(); };
 
 /* the replay */
@@ -260,8 +260,6 @@ const legend = () => M.KINDS.map((k) => `<span><i class="sw ${k}"></i>${KIND[k]}
 function buildReplay() {
   const s = game, k = M.minutesByKind(s), end = Math.max(M.CUTOFF, s.t), pc = (t) => (t / end) * 100;
   const ideal = M.finish(M.start(FAXES, { params: s.p, seed: s.seed }), M.right), ik = M.minutesByKind(ideal);
-  const rank = M.KINDS.map((x) => [x, k[x]]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
-  const lower = (x) => KIND[x].toLowerCase();
   const byClerk = s.log.some((l) => l.by === 'clerk');
   const mine = s.order.filter((id) => M.calledBy(s, id) === 'you');
   const who = !byClerk ? 'You' : !mine.length ? 'The clerk' : 'You and the clerk';
@@ -270,17 +268,24 @@ function buildReplay() {
     ...s.log.filter((l) => l.by === by && l.result === 'will-bounce').map((l) => `${s.faxes[l.id].name} was booked with the ${DATA[l.id].missing} missing, so the schedule rejected the booking.`),
   ].filter((t, i, all) => all.indexOf(t) === i).map((t) => `<li>${esc(t)}</li>`).join('');
   const missed = (by, title, clean) => `<div><h3>${title}</h3>${slips(by) ? `<ul>${slips(by)}</ul>` : `<p>${clean}</p>`}</div>`;
-  const total = !rank.length ? `${who} finished at ${hhmm(s.t)}. With every cost set to zero, there are no minutes to account for.`
-    : `${who} worked ${mins(k.work)} and stopped at ${hhmm(s.t)}. ${rank.length === 1 ? `All of it went on ${lower(rank[0][0])}.` : `The largest share, ${mins(rank[0][1])}, went on ${lower(rank[0][0])}, followed by ${lower(rank[1][0])} with ${Math.round(rank[1][1])}${rank[2] ? ` and ${lower(rank[2][0])} with ${Math.round(rank[2][1])}` : ''}.`}`;
+  const urgent = s.order.map((id) => s.faxes[id]).filter((f) => f.urgent || f.hiddenUrgent);
+  const over = urgent.filter((f) => M.isSettled(f) && f.status !== 'nurse').map((f) => f.name), late = urgent.filter((f) => !M.isSettled(f)).map((f) => f.name);
+  const list = (a) => a.join(a.length > 2 ? ', ' : ' and ');
+  const count = (a) => `${a.length === 1 ? 'one urgent patient' : `${a.length} urgent patients`}, ${list(a)}`;
+  const fate = [over.length ? `overlooked ${count(over)}` : '', late.length ? `never got to ${count(late)}` : ''].filter(Boolean).join(', and ') || 'got every urgent patient to the nurse';
+  const total = `${who} worked ${mins(k.work)}${Math.round(k.chase) ? `, ${Math.round(k.chase)} of them chasing missing information,` : ''} and ${fate}.`;
   const w = M.longestWait(s);
   const calls = s.log.filter((l) => l.action === 'call').length;
-  const idle = k.idle >= 1 ? ` Another ${mins(k.idle)} went by with an empty pile, waiting for the phone.` : '';
 
   const names = (f) => {
     const l = s.log.filter((x) => x.id === f.id && x.result !== 'no-copy'), set = [...new Set(l.map((x) => x.by))];
     return set.map((x) => (x === 'you' ? '<span class="pen">you</span>' : 'the clerk')).join(', then ');
   };
   const split = mine.length && byClerk;
+  // Faxes the visitor handled always show. Of the rest, only those with something to tell.
+  const others = split ? s.order.filter((id) => !mine.includes(id)) : s.order;
+  const fine = (id) => M.isSettled(s.faxes[id]) && !s.mistakes.some((m) => m.id === id) && !s.log.some((l) => l.id === id && l.result === 'will-bounce');
+  const rest = others.filter(fine).length > 1 ? others.filter(fine) : [], shown = others.filter((id) => !rest.includes(id));
   const heading = (t) => `<h3 class="jgroup">${t}</h3>`;
   const rows = (ids) => ids.map((id) => row(s.faxes[id])).join('');
   const row = (f) => {
@@ -298,7 +303,7 @@ function buildReplay() {
 
   $('replay-body').innerHTML = `
   <div class="findings">
-    <p class="big">${total}${idle}</p>
+    <p class="big">${total}</p>
     ${mine.length ? missed('you', 'What you missed', byClerk ? `Nothing. You dealt with ${plural(mine.length, 'fax', 'faxes')} and every decision was right for what was on the page.` : 'Nothing. Every fax went where it belonged.') : ''}
     ${byClerk ? missed('clerk', 'What the clerk missed', 'Nothing in the part of the pile the clerk worked.') : ''}
     <div><h3>Who waited longest</h3><p>${esc(whyLongest(s, w))}</p></div>
@@ -308,21 +313,22 @@ function buildReplay() {
     <div class="legend">${legend()}</div>
     <div class="jrow all"><div class="who"><strong>The desk</strong><p>${plural(calls, 'call')} made, ${mins(k.chase)} of chasing</p></div><div class="line" role="img" aria-label="${M.KINDS.map((x) => `${KIND[x]} ${mins(k[x])}`).join(', ')}">${s.ledger.map((l) => `<i class="${l.kind}" style="left:${pc(l.t)}%;width:${pc(l.dur)}%"></i>`).join('')}</div><div class="out">${mins(k.work)}</div></div>
     <div class="jrow axis"><div class="who"></div><div class="line" aria-hidden="true">${[0, 60, 120, 180].map((t) => `<span style="left:${pc(t)}%">${8 + t / 60}:00</span>`).join('')}</div><div class="out"></div></div>
-    ${split ? `${heading(`Faxes you dealt with (${mine.length})`)}${rows(mine)}${heading(`Faxes the clerk dealt with (${s.order.length - mine.length})`)}${rows(s.order.filter((id) => !mine.includes(id)))}` : rows(s.order)}
-    <p style="margin-top:14px">A plain line means the fax sat in the pile, and a dotted line means it was waiting on somebody else.</p>
+    ${split ? `${heading(`Faxes you dealt with (${mine.length})`)}${rows(mine)}${heading(`Faxes the clerk dealt with (${s.order.length - mine.length})`)}` : ''}${rows(shown)}
+    ${rest.length ? `<details class="rest"><summary>${shown.length ? 'The other ' : ''}${rest.length} faxes, all filed correctly</summary>${rows(rest)}</details>` : ''}
+    <p style="margin-top:14px">Plain lines are time in the pile, dotted lines are time waiting on somebody else.</p>
   </div>
-  <div class="after"><p>Someone who overlooks nothing on the page needs ${mins(ik.work)} for this pile, ${ofThem(ik.chase)}. I picked this morning because one office never calls back and a clerk working alone slips once. The runs further down use random order and luck.</p>${stopped ? '<button type="button" class="plain" id="resume">Go back to where I stopped</button>' : ''}<button type="button" class="plain" id="again">Work the pile again</button></div>`;
+  <div class="after"><p>A flawless clerk needs ${mins(ik.work)}. This morning was picked because one office never calls back and a clerk working alone slips once.</p>${stopped ? '<button type="button" class="plain" id="resume">Go back to where I stopped</button>' : ''}<button type="button" class="plain" id="again">Work the pile again</button></div>`;
   $('again').onclick = () => { newGame(); $('desk').scrollIntoView(); };
   if (stopped) $('resume').onclick = resume;
-  $('replay-empty').hidden = true; $('replay-body').hidden = false;
+  $('replay').hidden = false;
 }
 
 /* the runs */
 const ROWS = {
-  paper: { name: 'As it is', short: 'the desk as it is', desc: 'Faxes are read from the top of the pile, and anything missing gets chased by phone.' },
-  form: { name: 'An online form in place of the fax', short: 'the online form', desc: 'The referring office types the referral into a web form that cannot be sent without ID, birth date and notes, and no page gets smudged or lost. Some offices keep faxing. The clerk still reads and types every referral.', knob: ['formFix', 'Gaps the online form prevents'] },
-  box: { name: 'An urgent box at the top', short: 'the urgent box', desc: 'Ticked faxes go to the top of the pile. Some routine ones get ticked as well.', knob: ['boxTick', 'Urgent faxes where the sender ticks it'] },
-  reader: { name: 'A machine reads them first', short: 'the machine', desc: 'It types, flags and summarizes each fax, and the clerk glances at the summary and trusts most of it.', knob: ['readerErr', 'Judgments it gets wrong'] },
+  paper: { name: 'As it is', short: 'the desk as it is', desc: 'Read from the top, with gaps chased by phone.' },
+  form: { name: 'An online form in place of the fax', short: 'the online form', desc: 'It cannot be sent without ID, birth date and notes. The clerk still reads and types it.', knob: ['formFix', 'Gaps prevented'] },
+  box: { name: 'An urgent box at the top', short: 'the urgent box', desc: 'Ticked faxes go first, including some routine ones.', knob: ['boxTick', 'Urgent faxes ticked'] },
+  reader: { name: 'A machine reads them first', short: 'the machine', desc: 'It types, flags and summarizes. The clerk only glances.', knob: ['readerErr', 'Judgments it gets wrong'] },
 };
 const results = {};
 let mondays = false, job = 0;
@@ -331,8 +337,8 @@ const pct = (x) => `${Math.round(x * 100)}%`;
 $('legend').innerHTML = legend();
 $('rows').innerHTML = M.PROCESSES.map((p) => {
   const r = ROWS[p];
-  return `<article class="prow" id="row-${p}"><div><h3>${r.name}</h3><p class="desc">${r.desc}</p>${r.knob ? `<label class="knob ${p === 'reader' ? 'hastie' : ''}">${r.knob[1]}: <b id="v-${p}"></b><span class="track"><input type="range" id="k-${p}" min="0" max="${p === 'reader' ? 50 : 100}" step="${p === 'reader' ? 1 : 5}">${p === 'reader' ? '<span class="tie" id="tie"></span>' : ''}</span></label>` : ''}</div>
-  <div class="work"></div><div class="urgent"></div></article>`;
+  return `<article class="prow" id="row-${p}"><div><h3>${r.name}</h3><p class="desc">${r.desc}</p>${r.knob ? `<label class="knob ${p === 'reader' ? 'hastie' : ''}">${r.knob[1]} <b id="v-${p}"></b><span class="track"><input type="range" id="k-${p}" min="0" max="${p === 'reader' ? 50 : 100}" step="${p === 'reader' ? 1 : 5}">${p === 'reader' ? '<span class="tie" id="tie"></span>' : ''}</span></label>` : ''}</div>
+  <div class="work"></div><div class="urgent"></div><p class="note" id="n-${p}" hidden></p></article>`;
 }).join('');
 
 // Work in slices so sliders and typing stay responsive.
@@ -358,7 +364,7 @@ function drawRow(p) {
   const o = r.open.toFixed(1);
   el.querySelector('.work').innerHTML = `<p class="colname"><b>${mins(r.work)}</b> at the desk, ${ofThem(r.kinds.chase)}</p>
     <div class="bar" role="img" aria-label="${M.KINDS.map((k) => `${KIND[k]} ${Math.round(r.kinds[k])}`).join(', ')} minutes">${M.KINDS.map((k) => `<i class="${k}" style="width:${(r.kinds[k] / top) * 100}%" title="${KIND[k]}, ${mins(r.kinds[k])}"></i>`).join('')}</div>
-    <p class="barnote">${Math.round(r.workLo) === Math.round(r.workHi) ? `Nearly every morning takes ${mins(r.workLo)}.` : `Eight mornings in ten fall between ${Math.round(r.workLo)} and ${Math.round(r.workHi)}.`} At 11:00, ${o === '0.0' ? 'hardly any patient is left without an answer' : `${o} patients on average have no answer yet`}.</p>`;
+    <p class="barnote">${o === '0.0' ? 'Hardly any patient' : `${o} patients`} still open at 11:00</p>`;
   drawDots(el.querySelector('.urgent'), r);
   const k = ROWS[p].knob;
   if (k) { $(`k-${p}`).value = Math.round(params[k[0]] * 100); $(`v-${p}`).textContent = pct(params[k[0]]); }
@@ -384,7 +390,7 @@ function drawDots(el, r) {
     const row = Math.floor(i / c); H = Math.max(H, row + 1);
     marks.push([cx + (i % c) * g, row, x]);
   }
-  H = Math.max(H, 8);
+  H = Math.max(H, 3);
   const base = H * g + 4;
   const mark = ([x, row, k]) => {
     const y = base - (row + 1) * g;
@@ -395,7 +401,7 @@ function drawDots(el, r) {
   const m = r.hundred.filter((x) => x === 'missed').length, o = r.hundred.filter((x) => x === 'open').length;
   const n = 100 - m - o;
   const line = `<path d="M0 ${base + 1}H${plot}M${plot + 14} ${base + 1}h${lw - 8}M${plot + 14 + lw} ${base + 1}h${lw - 8}" stroke="#2a0c12" stroke-width="1.5"/>`;
-  el.innerHTML = `<p class="colname">Of 100 urgent patients, ${n === 0 ? '<b>none</b> reach the nurse this morning' : n === 1 ? `<b>1</b> reaches the nurse, at about ${hhmm(r.medianReach)}` : `<b>${n}</b> reach the nurse, half of those by ${hhmm(r.medianReach)}`}</p>
+  el.innerHTML = `<p class="colname">${n === 0 ? '<b>None</b> of 100 urgent patients reach the nurse' : n === 1 ? `<b>1</b> of 100 urgent patients reaches the nurse, at about ${hhmm(r.medianReach)}` : `<b>${n}</b> of 100 urgent patients reach the nurse, half of them by ${hhmm(r.medianReach)}`}</p>
   <svg class="dots" viewBox="0 0 ${W} ${base + 24}" height="${base + 24}" role="img" aria-label="Of 100 urgent patients, ${n || 'none'} reach the nurse before the morning ends, ${o} are still open and ${m} are filed as routine.">${line}${marks.map(mark).join('')}${tick(0, 'start')}${plot > 170 ? tick(60, 'middle') + tick(120, 'middle') : ''}${tick(180, 'end')}
   <text x="${plot + 14}" y="${base + 18}">${o} open</text><text x="${plot + 14 + lw}" y="${base + 18}">${m} missed</text></svg>`;
 }
@@ -403,35 +409,43 @@ function drawDots(el, r) {
 function drawVerdict() {
   const R = results, P = R.paper, others = ['form', 'box', 'reader'];
   const best = (get) => others.map((p) => [p, get(R[p])]).sort((a, b) => a[1] - b[1]);
-  const lead = (get, noise, text, none) => {
+  // One clause per measure, or null when the best change is within the noise.
+  const lead = (get, noise, text) => {
     const [a, b] = best(get), base = get(P);
-    if (base - a[1] <= noise) return none;
-    const tie = b[1] - a[1] <= noise ? ` It is about the same with ${ROWS[b[0]].short}.` : '';
-    return text(ROWS[a[0]].short, a[1], base) + tie;
+    if (base - a[1] <= noise) return null;
+    const tie = b[1] - a[1] <= noise;
+    return text(ROWS[a[0]].short + (tie ? ` and ${ROWS[b[0]].short}` : ''), a[1], base, tie);
   };
   const per = (x) => Math.round(x * 100);
   const s = [
-    lead((r) => r.work, 2, (n, a, b) => `The fewest minutes come from ${n}, ${Math.round(a)} against ${Math.round(b)} today.`, 'None of the three saves a meaningful number of minutes.'),
-    lead((r) => r.open, 0.08, (n, a, b) => `The fewest patients left without an answer come from ${n}, ${a.toFixed(1)} a morning against ${b.toFixed(1)}.`, 'None of them leaves clearly fewer patients without an answer.'),
-    lead((r) => r.missed, 0.02, (n, a, b) => `The fewest missed urgent notes come from ${n}, ${per(a) || 'none'} in 100 against ${per(b)}.`, 'None of them clearly cuts the number of missed urgent notes.'),
+    [lead((r) => r.work, 2, (n, a, b, two) => `${n} ${two ? 'save' : 'saves'} the most minutes (${Math.round(a)} against ${Math.round(b)} as it is)`), 'saves a meaningful number of minutes'],
+    [lead((r) => r.open, 0.08, (n, a, b, two) => `${n} ${two ? 'leave' : 'leaves'} the fewest patients without an answer (${a.toFixed(1)} against ${b.toFixed(1)})`), 'leaves clearly fewer patients without an answer'],
+    [lead((r) => r.missed, 0.02, (n, a, b, two) => `${n} ${two ? 'miss' : 'misses'} the fewest urgent notes (${per(a) || 'none'} in 100 against ${per(b)})`), 'clearly cuts missed urgent notes'],
   ];
+  // Same winner twice in a row reads better as "it also".
+  const names = s.map(([c]) => c && Object.values(ROWS).map((r) => r.short).find((n) => c.startsWith(`${n} `) && !c.startsWith(`${n} and `)));
+  names.forEach((n, i) => { if (i && n && n === names[i - 1]) s[i][0] = s[i][0].replace(n, 'it also'); });
+  const and = (a, w) => (a.length < 3 ? a.join(` ${w} `) : `${a.slice(0, -1).join(', ')}, ${w} ${a.at(-1)}`);
+  const yes = s.map((x) => x[0]).filter(Boolean), no = s.filter((x) => !x[0]).map((x) => x[1]);
+  const text = [yes.length ? and(yes, 'and') : '', no.length ? `none of the three ${and(no, 'or')}` : ''].filter(Boolean).join(', but ');
   const dc = R.reader.kinds.chase - P.kinds.chase;
-  const chase = P.kinds.chase < 1 && R.reader.kinds.chase < 1 ? 'With these settings there is hardly any chasing for the machine to change.'
-    : Math.abs(dc) < 4 ? `The machine leaves the chasing where it was, at about ${mins(R.reader.kinds.chase)} a morning, because it can flag a missing member ID but somebody still has to phone for it.`
-      : `With the machine, chasing takes ${mins(R.reader.kinds.chase)} against ${Math.round(P.kinds.chase)}.${dc > 0 ? ' Gaps it overlooks come back as rejected bookings.' : ''}`;
+  const chase = P.kinds.chase < 1 && R.reader.kinds.chase < 1 ? ''
+    : Math.abs(dc) < 4 ? 'It can flag a missing member ID, but somebody still has to phone for it, so the chasing stays.'
+      : dc > 0 ? 'Gaps it overlooks come back as rejected bookings, which adds chasing.' : '';
   // Checked run by run in the tests: the form never turns a patient the nurse would have seen into a missed one.
   const df = R.form.missed - P.missed, fewerOpen = P.urgentOpen - R.form.urgentOpen;
-  const cost = df > 0.01 ? ` The online form has a cost too. Missed urgent notes go from ${per(P.missed)} to ${per(R.form.missed)} in 100${fewerOpen >= df - 0.01 ? ', because referrals that would still be waiting for a call back at 11:00 now reach the clerk, who reads past some of them' : ''}.` : '';
+  const cost = df > 0.01 ? `Missed urgent notes go from ${per(P.missed)} to ${per(R.form.missed)} in 100${fewerOpen >= df - 0.01 ? ', because referrals that would still be waiting for a call back at 11:00 now reach the clerk, who reads past some' : ''}.` : '';
   const dm = R.reader.missed - P.missed;
-  const risk = dm > 0.01 ? ` At this error rate it also misses more urgent notes than the clerk working alone, ${per(R.reader.missed)} in 100 against ${per(P.missed)}, because a summary gets less of a second look.` : '';
-  $('verdict').innerHTML = `<p>${s.join(' ')}</p><p>${chase}${risk}${cost}</p>`;
+  const risk = dm > 0.01 ? ` At this error rate it misses more urgent notes than the clerk alone, ${per(R.reader.missed)} in 100 against ${per(P.missed)}.` : '';
+  $('verdict').innerHTML = `<p>${text[0].toUpperCase()}${text.slice(1)}.</p>`;
+  for (const [p, t] of [['form', cost], ['reader', (chase + risk).trim()]]) { $(`n-${p}`).textContent = t; $(`n-${p}`).hidden = !t; }
   $('missU').textContent = per(params.missUrgent);
 
   const c = P.calls, even = params.call - (P.kinds.chase - P.kinds.read) / (c || 1);
   $('breakeven').textContent = P.kinds.chase < 0.5 && P.kinds.read < 0.5 ? 'With these settings neither chasing nor reading takes any time.' : c < 0.1 ? 'With these settings the clerk hardly calls anyone.'
     : even >= 1 && even <= 60 ? `The balance hangs on the phone. In the runs of the desk as it is, chasing takes ${Math.round(P.kinds.chase)} minutes and reading ${Math.round(P.kinds.read)}. They would be equal at about ${mins(even)} a call, and with shorter calls reading would be the bigger cost.`
       : `In the runs of the desk as it is, chasing takes ${Math.round(P.kinds.chase)} minutes against ${Math.round(P.kinds.read)} for reading.`;
-  $('table').innerHTML = `<table><thead><tr><th>Average morning</th>${M.KINDS.map((k) => `<th>${KIND[k]}</th>`).join('')}<th>Total minutes</th><th>Patients open at 11:00</th><th>Urgent missed</th><th>Urgent still open</th></tr></thead><tbody>${M.PROCESSES.map((p) => `<tr><th>${ROWS[p].name}</th>${M.KINDS.map((k) => `<td>${R[p].kinds[k].toFixed(1)}</td>`).join('')}<td>${R[p].work.toFixed(1)}</td><td>${R[p].open.toFixed(2)}</td><td>${(R[p].missed * 100).toFixed(1)}%</td><td>${(R[p].urgentOpen * 100).toFixed(1)}%</td></tr>`).join('')}</tbody></table>`;
+  $('table').innerHTML = `<table><thead><tr><th>Average morning</th>${M.KINDS.map((k) => `<th>${KIND[k]}</th>`).join('')}<th>Total minutes</th><th>Eight mornings in ten</th><th>Patients open at 11:00</th><th>Urgent missed</th><th>Urgent still open</th></tr></thead><tbody>${M.PROCESSES.map((p) => `<tr><th>${ROWS[p].name}</th>${M.KINDS.map((k) => `<td>${R[p].kinds[k].toFixed(1)}</td>`).join('')}<td>${R[p].work.toFixed(1)}</td><td>${Math.round(R[p].workLo)} to ${Math.round(R[p].workHi)}</td><td>${R[p].open.toFixed(2)}</td><td>${(R[p].missed * 100).toFixed(1)}%</td><td>${(R[p].urgentOpen * 100).toFixed(1)}%</td></tr>`).join('')}</tbody></table>`;
 }
 
 for (const p of ['form', 'box', 'reader']) $(`k-${p}`).addEventListener('input', (e) => {

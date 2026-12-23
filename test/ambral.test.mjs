@@ -125,3 +125,13 @@ test('same seed, same wall; enough distinct names', () => {
   assert.notDeepEqual(M.visibleWall(4821, 6), M.visibleWall(4822, 6));
   assert.ok(new Set(NAMES).size === NAMES.length && NAMES.length >= 60);
 });
+
+test('the first wall is the one closest to the average, by the stated criterion', () => {
+  const d = M.digest(M.otherWalls(weights, 6, 0, 2000), 6);
+  let best = 0, gap = Infinity;
+  for (let n = 1; n <= 9999; n++) { const g = M.gapFromAverage(M.visibleWall(n, 6), weights, d); if (g < gap) { gap = g; best = n; } }
+  assert.equal(best, M.FIRST_WALL);
+  const w = M.visibleWall(best, 6), at8 = (r) => M.caughtCurve(w, r.order)[8];
+  assert.ok(Math.abs(at8(M.rankByScore(w, weights, 6)) - d.score[8]) < 0.6 && Math.abs(at8(M.rankByRule(w)) - d.rule[8]) < 0.6);
+  assert.ok(Math.abs(w.filter((a) => a.leaves && a.state === 'external').length - d.silent) < 0.6);
+});

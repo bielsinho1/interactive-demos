@@ -294,25 +294,35 @@ function paintCurves() {
     { line: true, label: `${state.m}: ${fmt(v.pack.wall)}` });
   columns($('bill'), 176, (m) => m * v.boot + work, (m) => [['boot', m * v.boot], ['work', work]],
     { label: `${state.m}: ${mins(v.pack.machineSec)} min` });
-  $('bill-note').textContent = `The tests take ${mins(work)} minutes however they are shared out. Each machine adds another ${fmt(v.boot)} of startup. Machine minutes add up the time of every machine, which is what a cloud service charges for.`;
+  $('bill-note').textContent = `Every machine's time added up: ${mins(work)} minutes of tests, plus ${fmt(v.boot)} of startup each.`;
 }
 
 // --------------------------------------------------------------------- words
 
+/** The result for the whole suite, whatever machine count is on screen. */
+function finding() {
+  const { last, floor } = v.sweep;
+  const u = v.long;
+  const name = strong(shortName(u) + partOf(u));
+  const where = state.sample ? 'In this sample suite' : 'In your suite';
+  if (last === null) return [`${where}, more machines keep helping past ${MACHINE_LIMIT}. The slowest piece, `, name, `, takes ${fmt(u.sec)}, so nothing finishes before ${fmt(floor)}.`];
+  const out = [`${where}, more machines save nothing after machine ${last}, because one ${pieceWord(u)}, `, name, `, takes ${fmt(u.sec)} and has to run on one machine.`];
+  const cuts = splitLongest(state.tests, state.mode, state.cuts[state.mode]);
+  if (cuts) {
+    const gain = u.sec - longest(buildUnits(state.tests, state.mode, cuts)).sec;
+    out.push(gain > 0.05 ? ` Splitting it is what helps then, by up to ${fmt(gain)}.` : ' Another piece is just as long, so splitting this one alone would not help.');
+  }
+  return out;
+}
+
+/** What the last machine did, at the count on screen. */
 function verdict() {
   const { near, last, floor } = v.sweep;
   const m = state.m;
-  const name = strong(shortName(v.long) + partOf(v.long));
-  const only = v.units.length === 1;
-  if (only) return m === 1 ? ['There is one piece of work here, ', name, ', so one machine is all it can use.'] : ['There is one piece of work here, ', name, `. The other ${plural(m - 1, 'machine')} started up and did nothing.`];
-  if (last === null && (near === null || m < near)) return ['More machines still help. This suite keeps gaining past ', `${near ?? MACHINE_LIMIT} machines.`, ' The slowest piece, ', name, `, takes ${fmt(v.long.sec)}, so the floor is ${fmt(floor)}.`];
-  if (last !== null && m > last) {
-    const extra = m - last;
-    return [extra === 1 ? `Machine ${m} saves nothing. ` : `Machines ${last + 1} ${extra === 2 ? 'and' : 'to'} ${m} save nothing. `, name, ` takes ${fmt(v.long.sec)} and stays on one machine, so nothing finishes before ${fmt(floor)}. ${extra === 1 ? 'The extra machine still costs' : 'The extra machines still cost'} ${fmt(extra * v.boot)} of startup.`];
-  }
-  if (m === last) return [`Machine ${m} is the last one that helps. `, name, ` takes ${fmt(v.long.sec)} and stays on one machine, so no number of machines finishes before ${fmt(floor)}.`];
-  if (near !== null && m >= near) return ['Almost at the floor. ', last === null ? 'More machines' : plural(last - m, 'more machine'), ` would save only ${fmt(v.pack.wall - floor)} before everyone is waiting for `, name, '.'];
-  return [`More machines still help. That ends at machine ${last}, when all the others are waiting for `, name, `, which takes ${fmt(v.long.sec)}.`];
+  if (last !== null && m > last) return `${m - last === 1 ? `Machine ${m} saves` : `Machines ${last + 1} ${m - last === 2 ? 'and' : 'to'} ${m} save`} nothing and cost${m - last === 1 ? 's' : ''} ${fmt((m - last) * v.boot)} of startup.`;
+  if (m === last) return `Machine ${m} is the last one that helps.`;
+  if (near !== null && m >= near) return `Almost at the floor. ${last === null ? 'More machines' : plural(last - m, 'more machine')} would save only ${fmt(v.pack.wall - floor)}.`;
+  return 'More machines still help here.';
 }
 
 function paintWords() {
@@ -323,7 +333,7 @@ function paintWords() {
   $('say-use').textContent = one ? 'and uses' : 'and use';
   $('wall').textContent = fmt(v.pack.wall);
   $('cost').textContent = mins(v.pack.machineSec);
-  fill($('verdict'), ...verdict());
+  $('verdict').textContent = verdict();
   $('less').disabled = state.m <= 1;
   $('more').disabled = state.m >= state.span;
   $('key-long').textContent = `longest ${state.mode}`;
@@ -397,8 +407,8 @@ function paintMoves() {
     const same = Math.abs(saved) < 0.05;
     bar.className = same ? 'none' : saved < 0 ? 'worse' : '';
     bar.style.width = `max(3px, ${r1(clamp(Math.abs(saved) / now.wall, 0, 1) * 50)}%)`;
-    const money = Math.abs(cost) < 3 ? 'for the same machine minutes' : `and uses ${mins(Math.abs(cost))} ${cost > 0 ? 'more' : 'fewer'} machine minutes`;
-    text.textContent = `${same ? 'saves nothing' : saved > 0 ? `saves ${fmt(saved)}` : `adds ${fmt(-saved)}`} ${money}`;
+    const money = Math.abs(cost) < 3 ? 'same machine minutes' : `${mins(Math.abs(cost))} ${cost > 0 ? 'more' : 'fewer'} machine minutes`;
+    text.textContent = `${same ? 'saves nothing' : saved > 0 ? `saves ${fmt(saved)}` : `adds ${fmt(-saved)}`}, ${money}`;
   });
 }
 
@@ -410,10 +420,8 @@ function paintAnswer() {
   const count = (n) => (n === null ? `over ${MACHINE_LIMIT}` : n);
   const rows = [
     ['Machines to get within 10% of the floor', (c) => count(c.s.near), 'big'],
-    ['Finish time with that many', (c) => (c.s.near ? fmt(c.s.walls[c.s.near - 1]) : 'not reached')],
     ['Floor, the fastest possible finish', (c) => fmt(c.s.floor)],
     ['Held up by', (c) => `${shortName(c.u)}, ${fmt(c.u.sec)}`],
-    ['Last machine that helps', (c) => count(c.s.last)],
   ];
   $('answer').replaceChildren(...rows.map(([label, get, cls]) => {
     const tr = document.createElement('tr');
@@ -424,13 +432,12 @@ function paintAnswer() {
     for (const c of col) { const td = tr.insertCell(); td.append(...breakable(String(get(c)))); if (cls) td.className = cls; }
     return tr;
   }));
-  const [f, t] = col;
+  const t = col[1];
   $('answer-h').textContent = state.sample ? 'The answer for the sample suite' : 'The answer for your suite';
-  const gain = f.s.floor - t.s.floor;
-  $('answer-note').textContent = `With ${fmt(v.boot)} of startup per machine and no splits. ${gain > 0.05 ? `Sharing out by test lowers the floor by ${fmt(gain)}.` : 'Sharing out by test does not lower the floor here.'}`;
+  $('answer-note').textContent = `With ${fmt(v.boot)} of startup and no splits.`;
   const n = Math.max(1, t.s.near ?? MACHINE_LIMIT);
   const list = Array.from({ length: n }, (_, i) => i + 1);
-  $('yaml-note').textContent = `${plural(n, 'shard')}, sharing out by test. ${t.s.near ? 'That is the count from the table above' : 'That is the most one matrix can start'}, for a pytest project that uses pytest-split.`;
+  $('yaml-note').textContent = `${plural(n, 'shard')}, sharing out by test. ${t.s.near ? 'That is the count from the table on this page' : 'That is the most one matrix can start'}, for a pytest project that uses pytest-split.`;
   $('yaml').textContent = `jobs:
   test:
     runs-on: ubuntu-latest
@@ -463,7 +470,7 @@ function update({ light = false, animate = true } = {}) {
   layoutGantt(animate);
   paintCurves();
   paintMoves();
-  if (!light) paintAnswer();
+  if (!light) { fill($('finding'), ...finding()); paintAnswer(); }
 }
 let queued = 0;
 let queuedLight = true;

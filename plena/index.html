@@ -33,7 +33,7 @@
   <header class="intro">
     <h1 id="title">Fourteen faxes came in over the weekend</h1>
     <noscript><p>This page needs JavaScript to hand you the faxes, so here is a picture of the desk.</p><img src="../home/img/plena.webp" alt="A faxed referral form on a dark red desk, next to five trays for sorting it"></noscript>
-    <p class="needs-js">It is Monday, 8:00, and you are the front desk at Larkmoor Digestive Clinic. Each fax is a referral, a doctor's office asking your specialists to see a patient. Opening one takes <span id="readcost">3 minutes</span>, and each tray shows what it costs to use. The waiting room opens at 11:00.</p>
+    <p class="needs-js">It is Monday, 8:00, and you are the front desk at Larkmoor Digestive Clinic. Each fax is a referral, a doctor's office asking your specialists to see a patient. Opening one takes <span id="readcost">3 minutes</span>. Put each in a tray before the waiting room opens at 11:00.</p>
   </header>
 
   <div class="stage">
@@ -57,25 +57,21 @@
   </div>
 </section>
 
-<section id="replay" aria-labelledby="replay-h">
+<section id="replay" aria-labelledby="replay-h" hidden>
   <h2 id="replay-h">The morning, played back</h2>
-  <div id="replay-empty">
-    <p>When the pile is done, or when you stop, the desk's own journal prints here. It shows every minute, who waited longest and what was overlooked.</p>
-    <button type="button" class="plain" id="finish2">Let a clerk finish and show me the result</button>
-  </div>
-  <div id="replay-body" hidden></div>
+  <div id="replay-body"></div>
 </section>
 
 <section id="process" aria-labelledby="process-h">
   <div class="inner">
     <h2 id="process-h">Change one thing and run the pile again</h2>
-    <p class="lead">A simulated clerk works the pile <span id="runs">400</span> times, in a new order each time and with new luck on the phone. The clerk is careful but still reads past <span id="missU">15</span> in 100 urgent notes. Each row changes one part of the process and leaves everything else alone.</p>
+    <div id="verdict" class="verdict" aria-live="polite"></div>
+    <p class="lead">These are averages over <span id="runs">400</span> simulated mornings in random order. The clerk reads past <span id="missU">15</span> in 100 urgent notes.</p>
     <fieldset class="which">
-      <legend>Work through</legend>
-      <label><input type="radio" name="pile" value="same" checked> the same fourteen faxes</label>
+      <legend class="sr">Pile to run</legend>
+      <label><input type="radio" name="pile" value="same" checked> Same fourteen faxes</label>
       <label><input type="radio" name="pile" value="mondays"> 400 different Mondays</label>
     </fieldset>
-    <div id="verdict" class="verdict" aria-live="polite"></div>
     <div id="legend" class="legend"></div>
     <div id="rows"></div>
     <details class="numbers"><summary>The same results as a table</summary><div class="scroll" id="table" tabindex="0" role="region" aria-label="Results table"></div></details>
@@ -84,24 +80,26 @@
 
 <section id="basis" aria-labelledby="basis-h">
   <h2 id="basis-h">What this rests on</h2>
+  <p class="limit">Every minute and percentage is an assumption of mine, with no measurements behind it. The time an online form costs the office that fills it in is not counted.</p>
+  <details id="method"><summary>Change the assumptions, see what is left out, and check the sources</summary>
   <div class="cols">
     <div class="prose">
-      <p>Every minute and percentage behind this page is an assumption of mine, with no measurements behind it.</p>
       <p id="breakeven"></p>
       <h3>What it leaves out</h3>
-      <p>The simulated clerk works at one steady pace, while an actual one would get tired and interrupted, and would learn over time which offices are slow to answer. An online form also moves work to the office that sends the patient, and that time is not counted here. An office that finds the form annoying may send its patients elsewhere, which would look like an improvement on this page.</p>
+      <p>The simulated clerk works at one steady pace, while an actual one would get tired and interrupted, and would learn over time which offices are slow to answer. An office that finds the online form annoying may send its patients elsewhere, which would look like an improvement on this page.</p>
       <p>The machine makes each mistake independently. A real one would tend to fail on the same kind of page over and over, such as bad handwriting. Its price, its setup and the checking it needs after an update are missing as well.</p>
       <p>Urgent here only means that a nurse should look at the fax this morning and decide what happens next. Please do not read any of it as guidance on symptoms.</p>
-      <h3>Is the problem real</h3>
+      <h3>Sources on referrals</h3>
       <p>In a 2008 survey of 4,720 US physicians, 69.3% of primary care doctors said they always or mostly send the patient's history and the reason for the referral. Only 34.8% of specialists said they always or mostly receive it. <a href="https://pubmed.ncbi.nlm.nih.gov/21220662/">O'Malley and Reschovsky, 2011</a></p>
       <p>In one large US health system, 38.9% of 103,737 attempts to schedule a referral had no appointment date on record. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5910374/">Patel and others, 2018</a>. Both studies describe referrals in general, so they say nothing about fax desks or the minutes used here.</p>
       <p>I work in a hospital pharmacy in Brasília, and none of these numbers come from there.</p>
     </div>
-    <details id="assumptions"><summary>See and change the assumptions</summary>
+    <div id="assumptions">
       <p>The runs above update as you type. Your next morning at the desk uses the new values too.</p>
       <form id="assume" aria-label="Assumptions"></form>
-    </details>
+    </div>
   </div>
+  </details>
 </section>
 </main>
 

@@ -30,11 +30,11 @@
         <noscript><p>The customers are simulated in your browser, so picking who to call needs JavaScript. This is how the page looks with it on.</p><img src="../home/img/ambral.webp" alt="A dark blue wall of 60 small drawings, one per customer, with a few circled in orange pencil."></noscript>
         <p id="intro">Mark the ones you would call this week. You have time for eight calls.</p>
         <div class="result"><div id="tally" hidden></div>
-        <p id="who" class="note" hidden>The usage rule calls whoever's usage fell the most. The combined score is a formula that weighs usage, tickets and reply time together, and it learned the weights from other simulated customers. <span id="odds"></span></p></div>
+        <p id="who" class="note" hidden>The usage rule calls whoever's usage fell most. The combined score weighs usage, tickets and reply time together.</p></div>
         <p class="wallmeta">
           <span id="wallno"></span>
           <label><select id="leaving" aria-label="How many of the 60 will leave"><option>3</option><option selected>6</option><option>12</option></select> leaving</label>
-          <button type="button" class="text" id="new">New set</button>
+          <button type="button" class="text" id="new">New random set</button>
           <button type="button" class="text" id="copy">Copy link</button>
         </p>
       </div>
@@ -56,20 +56,19 @@
       <svg id="line" aria-hidden="true"></svg>
       <div id="knob" aria-hidden="true" hidden></div>
     </div>
-    <p id="keys" class="keys">On a keyboard, arrow keys move between accounts and Enter marks one. Each drawing is scaled to that customer's own normal, so compare shapes, and use the larger drawing for the numbers.</p>
+    <p id="keys" class="keys">Each drawing is scaled to that customer's own normal. <span>Arrow keys move, Enter marks.</span></p>
 
     <section class="pay" id="pay" hidden aria-labelledby="payhead">
       <h2 id="payhead"></h2>
       <div class="paycols">
         <div>
           <p class="assume">Say a call keeps <span class="in"><input id="save" type="text" inputmode="decimal" value="20" size="3" aria-label="Percent of leavers a call keeps">%</span> of the leavers it reaches, a customer is worth <span class="in">$<input id="worth" type="text" inputmode="decimal" value="6000" size="5" aria-label="Dollars a kept customer is worth"></span> a year, and a call costs <span class="in">$<input id="cost" type="text" inputmode="decimal" value="200" size="4" aria-label="Dollars one call costs"></span> in time and in whatever you offer them.</p>
-          <p id="paytext"></p>
           <p id="worthit"></p>
-          <p class="note">All three numbers are my placeholders. The percentage kept matters most and is the hardest to know, because it takes a test where some at-risk customers are left alone.</p>
+          <p class="note">All three numbers are my placeholders.</p>
         </div>
         <figure>
           <svg id="curve" role="img"></svg>
-          <figcaption>Gain or loss by number of calls, averaged over 2,000 other sets of 60. Drag across it to move the line.</figcaption>
+          <figcaption>Average gain or loss by number of calls. Drag to move the line.</figcaption>
         </figure>
       </div>
     </section>
@@ -83,22 +82,23 @@
   </section>
 
   <section class="many" id="many" hidden aria-labelledby="manyhead">
-    <h2 id="manyhead">One set of 60 is a small sample, so here are 2,000 more</h2>
+    <h2 id="manyhead">How your picks compare across 2,000 sets</h2>
     <p id="manytext"></p>
     <div id="hist"></div>
-    <h3>The same score when fewer or more are leaving</h3>
-    <p id="basetext"></p>
-    <table id="base"></table>
   </section>
 
   <section class="notes">
-    <h2>What is under this</h2>
-    <div class="cols">
-      <p>These customers are simulated. Each one gets a hidden story: steady, new and settling down after a busy start, in a seasonal dip, slowly losing interest, or about to be lost for an outside reason that never shows in the data. In the long run one in ten leaves, and four in ten of those go for such an outside reason. I chose those shares. They set how well anyone can do here, so do not read them as a benchmark.</p>
-      <p>The usage rule ranks customers by how far the last four weeks fell below their earlier average. The combined score is a logistic regression, a standard formula that turns several signals into one probability. Your browser works out its weights from 8,000 separate simulated customers, and it never learns from the 60 in front of you.</p>
-      <p>Real data would be harder. Here the training customers behave exactly like the 60 above. A real team has far fewer past departures to learn from, hears about them months late, and changes the pattern each time it calls someone. Contract size, a contact changing jobs and what people say in meetings are all missing.</p>
-      <p>I also assume a call helps every leaver equally. <a href="https://doi.org/10.1509/jmr.16.0163">Eva Ascarza's field experiments (2018)</a> found that the customers at highest risk are not necessarily the best ones to contact, and that it works better to target those who respond to being contacted. A ranking by risk alone cannot tell you that.</p>
-    </div>
+    <p>The customers are simulated, and real ones would be harder to predict, because this score learned from customers that behave exactly like the 60 above.</p>
+    <details>
+      <summary>How the customers, the rule and the score work, what is assumed, and the source</summary>
+      <div class="cols">
+        <p>Each customer gets a hidden story: steady, new and settling down, in a seasonal dip, slowly losing interest, or about to be lost for an outside reason that never shows in the data. In the long run one in ten leaves, and four in ten of those go for such an outside reason. I chose those shares. They set how well anyone can do here, so do not read them as a benchmark.</p>
+        <p>The usage rule ranks customers by how far the last four weeks fell below their earlier average. The combined score is a logistic regression, a standard formula that turns several signals into one probability. Your browser works out its weights from 8,000 separate simulated customers, and it never learns from the 60 on the page.</p>
+        <p>Of sets 1 to 9999, the first one you see is the closest to the average of 2,000 other sets, counting what the score and the rule catch and how many leavers give no warning.</p>
+        <p>A real team has far fewer past departures to learn from, hears about them months late, and changes the pattern each time it calls someone. Contract size, a contact changing jobs and what people say in meetings are all missing.</p>
+        <p>I also assume a call helps every leaver equally. The percentage a call keeps is hard to know, because measuring it means leaving some at-risk customers alone. <a href="https://doi.org/10.1509/jmr.16.0163">Eva Ascarza's field experiments (2018)</a> found that the customers at highest risk are not necessarily the best ones to contact, and that it works better to target those who respond to being contacted. A ranking by risk alone cannot tell you that.</p>
+      </div>
+    </details>
   </section>
 </main>
 <footer>

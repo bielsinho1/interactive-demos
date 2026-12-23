@@ -22,7 +22,7 @@
 <body>
 <header class="top">
   <h1>The drug works. The&nbsp;trial&nbsp;fails.</h1>
-  <p class="lead">It helps some patients a lot and others little or not at all. A screening test before enrollment can tell them apart, and sometimes that test is not worth buying.</p>
+  <p class="lead" id="lead"></p>
   <noscript>
     <p>This piece simulates clinical trials in your browser, so it needs JavaScript to run.</p>
     <img src="../home/img/blank-bio.webp" alt="Screenshot of the piece: patients drawn as small figures, sorted by a screening test before a clinical trial.">
@@ -43,9 +43,9 @@
     </div>
   </div>
 
-  <div class="say" id="say" aria-live="polite"></div>
-
   <div class="scene">
+    <div class="left">
+    <div class="say" id="say" aria-live="polite"></div>
     <div class="floor" id="floor">
       <canvas id="people" aria-hidden="true"></canvas>
       <div class="labels" id="labels"></div>
@@ -59,6 +59,7 @@
           <input id="spec" type="range" min="50" max="100" step="1" value="90">
         </div>
       </div>
+    </div>
     </div>
     <div class="side">
       <p class="sidehead" id="sidehead"></p>
@@ -97,28 +98,27 @@
 </main>
 
 <section class="notes">
-  <div>
-    <h2>What this leaves out</h2>
-    <p>Real trials lose patients along the way, look at results midway and use outcomes that are rarely this tidy. Here the outcome is one bell-shaped number per patient.</p>
-    <p>The bill counts enrolled patients and tests. It leaves out the cost of developing and validating the test, the wait for its results, running more sites to find people, and the biopsy or blood draw itself.</p>
-    <p>The test here has a known accuracy. Before a trial, that accuracy is itself an estimate, often from a small study.</p>
-    <p>There are designs between the two shown. A trial can enroll everyone, test everyone, and analyze the positive group first.</p>
-  </div>
-  <div>
-    <h2>How the numbers are made</h2>
-    <p>Outcomes are measured in standard deviations, the usual spread between untreated patients. The drug adds 0.9 to a responder, enough to put the average treated responder ahead of 82% of untreated patients. That size is my assumption, and so is the starting test price of 5% of a patient. Changing it from 0.3 to 1.5 moves the break-even price at the starting settings only from 1.8 to 1.9 patients, because it shrinks or grows both trials together.</p>
-    <p>Each trial draws people one at a time, randomizes them in pairs and compares the two averages with a standard statistical test (Welch’s t-test, two-sided). Success means the drug group is better with p below 0.05. The same 400 sets of simulated people are used every time.</p>
-    <p>The bill sizes both trials for an 80% chance of success, using a standard formula (the normal approximation). The tests in the repository compare it with 4,000 simulated trials at each of four settings, and they agree within 3 percentage points.</p>
-    <p>With a perfect test and a small effect, the model reproduces the sample size ratios in Table 1 of the FDA guidance: 4 times as many patients when half respond, 16 times when a quarter do.</p>
-  </div>
-  <div>
-    <h2>Sources</h2>
-    <ul>
+  <p>The patients are simulated and the costs are assumed. The bill leaves out the cost of developing the test.</p>
+  <details>
+    <summary>Method, assumptions and sources</summary>
+    <div class="cols">
+      <div>
+        <p>Outcomes are measured in standard deviations, the usual spread between untreated patients. The drug adds 0.9 to a responder, enough to put the average treated responder ahead of 82% of untreated patients. That size is my assumption, and so is the starting test price of 5% of a patient. Changing the effect from 0.3 to 1.5 moves the starting break-even price only from 1.8 to 1.9 patients.</p>
+        <p>Each trial draws people one at a time, randomizes them in pairs and compares the two averages with Welch’s t-test, two-sided. Success means the drug group is better with p below 0.05. The same 400 sets of people are used every time.</p>
+        <p>The bill sizes both trials for an 80% chance of success with the normal approximation. I checked it against 4,000 simulated trials at each of four settings, and they agree within 3 percentage points.</p>
+      </div>
+      <div>
+        <p>The model also leaves out dropouts, midway looks at the data, waiting for test results, opening more sites, and doubt about the test’s own accuracy. Some designs sit between the two shown, such as testing everyone and analyzing the positive group first.</p>
+        <p>FDA guidance says trials of test-positive patients only should generally be limited to situations where information about the others is not needed or not feasible to get.</p>
+        <p>With a perfect test and a small effect, the model reproduces the sample size ratios in Table 1 of that guidance.</p>
+      </div>
+      <ul>
       <li><a href="https://pubmed.ncbi.nlm.nih.gov/15501951/">Simon and Maitournam, 2004</a>, on targeted against untargeted trials, counting patients randomized and patients screened (abstract). The formulas are in <a href="https://brb.nci.nih.gov/techreport/ENAR-2007.pdf">Simon’s slides at the National Cancer Institute</a>.</li>
       <li><a href="https://www.fda.gov/media/121320/download">FDA, 2019</a>, guidance on enrichment strategies. Table 1 is on page 11, and trials of test-positive patients only are on page 26.</li>
       <li><a href="https://pubmed.ncbi.nlm.nih.gov/32532786/">Moore and others, 2020</a>, estimated costs of 225 pivotal trials. The median was US$41,413 per patient.</li>
     </ul>
-  </div>
+    </div>
+  </details>
 </section>
 
 <footer>

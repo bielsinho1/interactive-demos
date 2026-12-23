@@ -25,15 +25,15 @@
   <div class="wide">
     <h1>One hour to spend at the pharmacy counter</h1>
     <noscript><p class="lede">The simulation needs JavaScript, so here is a picture of it. The text below still works.</p><img src="../home/img/remedy.webp" alt="One simulated day at the counter, drawn as rows of paper slips. Prior authorizations are the longest slips and clinical questions are blue."></noscript>
-    <p class="lede"><span id="who">Two people share</span> one queue. A clinical question, such as whether two drugs are safe together, waits <strong><span id="base-mean">9.5</span> minutes on average</strong>. One in ten waits over <span id="base-p90">26</span>. Ahead of it are refills, status calls asking if a prescription is ready, and prior authorizations, where an insurer has to approve a drug before it pays. <span class="needs">You can spend one hour a day on the queue, or change who goes next.</span></p>
+    <p class="lede"><span id="who">Two people share</span> one queue. A clinical question, such as whether two drugs are safe together, waits <strong><span id="base-mean">9.5</span> minutes on average</strong> behind other work. <span class="needs">Each day you can spend one hour on the queue, or change who goes next.</span></p>
   </div>
 </header>
 
 <main>
 <section class="wide day needs" aria-labelledby="day-h">
   <div class="day-head">
-    <h2 id="day-h">One day of work, as paper</h2>
-    <p id="day-cap">Each slip is one job and its length is the time it takes. A row holds the slips that arrived in that hour.</p>
+    <h2 id="day-h">One simulated day</h2>
+    <p id="day-cap">Each slip is one job, as long as it takes. One row per hour.</p>
   </div>
   <div id="day-svg"></div>
   <ul class="key" id="key"></ul>
@@ -44,21 +44,23 @@
     <h2 id="moves-h">Pick the move you think shortens the question’s wait the most</h2>
     <p class="col-h">Average wait of a clinical question</p>
   </div>
-  <p id="verdict" class="verdict" aria-live="polite">Pick one of the last five rows to see its wait.</p>
+  <div class="say">
+    <p id="verdict" aria-live="polite">Pick a row to see its wait.</p>
+    <button type="button" id="all" class="btn">Show me the answer</button>
+  </div>
   <form id="moves" class="moves" role="radiogroup" aria-labelledby="moves-h"></form>
-  <div class="ticks-row"><div><button type="button" id="all" class="btn">Show the wait for all five</button></div><div class="ticks" id="ticks" aria-hidden="true"></div></div>
-  <p class="note" id="bars-note">Dot: average over 1,000 simulated days. Bar: the daily average on the middle 80% of those days. The same days are replayed for every move. The number of slips taken off varies from day to day around the average shown.</p>
+  <div class="ticks-row"><div class="ticks" id="ticks" aria-hidden="true"></div></div>
+  <p class="note" id="bars-note">Dot: average over 1,000 simulated days. Bar: the daily average on the middle 80% of them.</p>
 </section>
 
-<section class="wide split needs" aria-labelledby="one-h">
+<section class="wide split needs" id="one-sec" aria-labelledby="one-h" hidden>
   <div class="text">
-    <h2 id="one-h">What one question waits behind</h2>
+    <h2 id="one-h">What one question waited behind</h2>
     <p id="one-text"></p>
     <div class="stepper">
       <button type="button" class="btn" id="prev">Earlier question</button>
       <button type="button" class="btn" id="next">Later question</button>
     </div>
-    <p class="note">These are questions from the one day drawn above. A single day can go against the average. You can also pick a blue slip in the drawing.</p>
   </div>
   <div id="lanes" class="lanes"></div>
 </section>
@@ -88,28 +90,9 @@
 </section>
 
 
-<section class="wide" aria-labelledby="lim-h">
-  <h2 id="lim-h">What the model leaves out</h2>
-  <div class="limits">
-    <p>Nobody is interrupted, gets tired or takes a break, and a slip is finished once it is started. A real prior authorization often stops and waits for the insurer. Splitting it into pieces would shorten its hold on the counter, and this model cannot show that.</p>
-    <p>It counts a removed job as gone. If a machine or another team takes the refills and sends some back, or someone has to check them, that time has to be subtracted from the hour.</p>
-    <p>Going first is free here. At a real counter somebody has to notice that the slip is a question.</p>
-    <p>All waits count the same. A question about a child’s dose and one about a vitamin are both one blue slip.</p>
-  </div>
-</section>
+<p class="wide limit">The days are simulated, and the job counts and some job times are assumed. A removed job counts as gone, with no time spent checking it or taking it back.</p>
 
 <div class="folds">
-<details class="wide needs" id="sq">
-<summary>The queueing formula behind the wait, drawn as squares</summary>
-<div class="split">
-  <div class="text">
-    <p>Someone who arrives while a slip is being worked on has to wait for the rest of it. A long slip is more likely to be the one in progress, and it leaves more to wait for. Length counts twice, so the delay grows with the square of the handling time. Here each hour of work is drawn with every slip as a square.</p>
-    <p id="sq-text"></p>
-    <p class="note">The squares are the numerator of the <a href="https://kth.se/social/files/58ac4b9bf2765471d8f45ba1/lmg-v-17.pdf">Pollaczek-Khinchine formula</a> for the average wait in a queue with one server. The other part is how close the staff are to fully busy, and there every hour removed counts the same.</p>
-  </div>
-  <div id="squares" class="squares"></div>
-</div>
-</details>
 <details class="wide needs" id="numbers">
 <summary>Change the job counts, minutes and number of people</summary>
 <div class="split">
@@ -134,9 +117,27 @@
   </div>
 </div>
 </details>
-<details class="wide" id="sources">
-<summary>Sources, my assumptions and how the model was tested</summary>
+<details class="wide" id="method">
+<summary>How the wait builds up, what is left out, sources and tests</summary>
+<div class="split needs">
+  <div class="text">
+    <p>Someone who arrives while a slip is being worked on has to wait for the rest of it. A long slip is more likely to be the one in progress, and it leaves more to wait for. Length counts twice, so the delay grows with the square of the handling time. Here each hour of work is drawn with every slip as a square.</p>
+    <p id="sq-text"></p>
+    <p class="note">The squares are the numerator of the <a href="https://kth.se/social/files/58ac4b9bf2765471d8f45ba1/lmg-v-17.pdf">Pollaczek-Khinchine formula</a> for the average wait in a queue with one server. The other part is how close the staff are to fully busy, and there every hour removed counts the same.</p>
+  </div>
+  <div id="squares" class="squares"></div>
+</div>
+<div>
+  <h2>What the model leaves out</h2>
+  <div class="limits">
+    <p>Nobody is interrupted, gets tired or takes a break, and a slip is finished once it is started. A real prior authorization often stops and waits for the insurer. Splitting it into pieces would shorten its hold on the counter, and this model cannot show that.</p>
+    <p>If a machine or another team takes the refills and sends some back, or someone has to check them, that time has to be subtracted from the hour. The number of slips taken off varies from day to day around the average shown.</p>
+    <p>Going first is free here. At a real counter somebody has to notice that the slip is a question.</p>
+    <p>All waits count the same. A question about a child’s dose and one about a vitamin are both one blue slip.</p>
+  </div>
+</div>
 <div class="src">
+  <h2>Sources and assumptions</h2>
   <ul>
     <li>Prior authorization, 15 minutes (standard deviation 5.6) in a pharmacy-run clinic and 64 minutes in usual-care clinics: <a href="https://escholarship.org/uc/item/7g45p183">Cutler and others, 2016</a>, 45 and 19 timed requests in one health system.</li>
     <li>Clinical question, average 5 minutes with a long tail. Chosen so that two thirds take under 5 minutes, as in <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5832073/">a survey of 8,558 questions</a> at a medical center in Taiwan. The 4% that took over half an hour are mostly missing here.</li>

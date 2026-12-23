@@ -25,7 +25,10 @@
 <header class="top">
   <h1>Where extra test machines stop helping</h1>
   <noscript><p>The chart on this page needs JavaScript, so here is a picture of it with 6 machines, where one slow test file fills almost the whole run.</p><img src="../home/img/graphide.webp" alt="Timeline of a test run. Six machines start up, then one long blue bar, the slowest test file, runs until 6:20. Everything finishes at 6:27."></noscript>
-  <p>Before a software change goes out, a team runs its test suite, a long list of automatic checks, and waits for the last one to finish. Adding machines works like opening supermarket checkouts: it helps until one enormous cart is all that is left. Each machine also needs time to start up. <span class="live">Pull the bottom edge of the chart down to add machines.</span></p>
+  <div class="lead">
+    <p id="finding" class="finding live"></p>
+    <p>Software teams wait for a test suite, a long list of automatic checks, before a change goes out. More machines help like more supermarket checkouts, until one enormous cart is left.</p>
+  </div>
 </header>
 
 <main>
@@ -88,16 +91,16 @@
   <section class="own" aria-labelledby="own-h">
     <div class="own-in">
       <h2 id="own-h">Use your own timings</h2>
-      <p>Paste them or drop a file. JUnit XML (the report format most test tools can export), <code>pytest --durations=0</code> output, a pytest-split <code>.test_durations</code> file, and plain lines of a name and a time all work.</p>
+      <p>Paste or drop JUnit XML (a report most test tools can export), <code>pytest --durations=0</code> output, a <code>.test_durations</code> file, or lines of a name and a time.</p>
       <label for="paste" class="sr">Test timings</label>
-      <textarea id="paste" spellcheck="false" autocomplete="off" rows="8" placeholder="tests/test_cart.py::test_merge_after_login 12.4&#10;tests/test_cart.py::test_quantity_limit 0.8&#10;tests/test_search.py::test_full_reindex 2m 5s"></textarea>
+      <textarea id="paste" spellcheck="false" autocomplete="off" rows="4" placeholder="tests/test_cart.py::test_merge_after_login 12.4&#10;tests/test_cart.py::test_quantity_limit 0.8&#10;tests/test_search.py::test_full_reindex 2m 5s"></textarea>
       <div class="row">
         <button type="button" id="use" class="solid">Pack these timings</button>
         <label class="file"><input type="file" id="file" accept=".xml,.txt,.log,.json,.csv,.test_durations,text/*"><span>Choose a file</span></label>
         <button type="button" id="reset" class="plain" hidden>Back to the sample suite</button>
       </div>
       <p id="read" class="read" role="status"></p>
-      <p class="small">The timings stay in this tab. The page's security policy blocks background network requests, and the source is linked at the bottom.</p>
+      <p class="small">They stay in this tab. The page's security policy blocks background network requests.</p>
     </div>
     <div class="answer">
       <h2 id="answer-h">The answer for the sample suite</h2>
@@ -109,6 +112,10 @@
     </div>
   </section>
 
+  <section class="more">
+    <p><span id="sample-note">The sample suite and its startup times are invented. </span>The model assumes each test takes the same time on every run, so a real run usually finishes a little later.</p>
+    <details>
+      <summary>Method, limits, sources and a GitHub Actions workflow</summary>
   <section class="gha" aria-labelledby="gha-h">
     <h2 id="gha-h">What plain GitHub Actions can already do</h2>
     <div class="cols">
@@ -138,14 +145,15 @@
         <p>The floor is the startup plus the longest piece that cannot be split. Scheduling people would call that piece the longest indivisible job. It is related to Amdahl's law, which covers work where some share can only run one step after another. In this model all the tests could run at the same time, and the limit comes from the length of a single one.</p>
       </div>
       <div>
-        <p>The model knows every duration in advance and expects it to repeat. Real tests vary from run to run, so a real run usually finishes a little later than its plan.</p>
-        <p>It also leaves out waiting for a free runner, retries, tests that must run in order, and the final step that merges reports. Splitting a test assumes both halves take half the time. If they share a long setup, each half pays for it and you save less.</p>
+        <p>The model leaves out waiting for a free runner, retries, tests that must run in order, and the final step that merges reports. Splitting a test assumes both halves take half the time. If they share a long setup, each half pays for it and you save less.</p>
       </div>
       <div>
-        <p id="sample-note">The sample suite is invented: 176 tests for a made-up online shop, with believable names and times. A full startup of 90 seconds and a cached one of 25 are starting values to replace with yours.</p>
+        <p>The sample is 176 tests for a made-up online shop. A full startup of 90 seconds and a cached one of 25 are starting values to replace with yours.</p>
         <details id="lanes"><summary>Read the packing as a table</summary><div class="scroll" tabindex="0" role="region" aria-label="Packing by machine"><table><thead><tr><th scope="col">Machine</th><th scope="col">Finishes</th><th scope="col">Pieces</th><th scope="col">Longest piece on it</th></tr></thead><tbody id="lanes-body"></tbody></table></div></details>
       </div>
     </div>
+  </section>
+    </details>
   </section>
 </main>
 

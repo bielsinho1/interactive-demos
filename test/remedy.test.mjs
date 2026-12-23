@@ -187,5 +187,4 @@ test('the wait printed in the HTML before the script runs is the model output', 
   const html = readFileSync(new URL('../remedy/index.html', import.meta.url), 'utf8');
   const [r] = M.study(M.DEFAULTS, [{}], 1, 1000);
   assert.equal(html.match(/id="base-mean">([^<]+)</)[1], r.mean.clinical.toFixed(1));
-  assert.equal(html.match(/id="base-p90">([^<]+)</)[1], r.p90.clinical.toFixed(0));
 });

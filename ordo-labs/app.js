@@ -47,6 +47,32 @@ function reasons(ev) {
 const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 
+/* ---------- the finding, and the button that makes the move ---------- */
+const atMethod = () => M.limitsOf(S.draft, 'L2', 'a')[1] === M.AUTO[1];
+const shortcutLimits = () => (atMethod() ? S.back || firstRecord.limits['L2.a'] : [M.limitsOf(S.saved, 'L2', 'a')[0], M.AUTO[1]]);
+function drawFinding() {
+  const other = M.cloneRecord(S.draft), moved = atMethod(), to = shortcutLimits();
+  other.limits['L2.a'] = to;
+  const now = S.now, then = M.evaluate(S.traces, other), same = now.sample.conc === then.sample.conc, flips = now.accepted !== then.accepted;
+  $('finding').innerHTML = !flips ? `The report is ${verdict(now)}, and the patient's result is ${reported(now)}.`
+    : moved ? `One line moved, and this report went from ${verdict(then)} to <strong class="${now.accepted ? '' : 'bad'}">${verdict(now)}</strong>. The patient's result ${same ? 'is still' : 'is now'} ${reported(now)}.`
+      : `Moving one line, where a peak ends, turns this report from ${verdict(now)} to ${verdict(then)}. The patient's result ${same ? 'stays' : 'becomes'} ${reported(then)}.`;
+  $('shortcut').textContent = moved ? `Put the line back at ${to[1].toFixed(3)}` : `Move the line to ${to[1].toFixed(3)}`;
+}
+$('shortcut').addEventListener('click', async () => {
+  if (recording) return;
+  const moved = atMethod(), to = [...shortcutLimits()], was = [...M.limitsOf(S.saved, 'L2', 'a')];
+  if (!moved && was[1] !== M.AUTO[1]) S.back = was;
+  const record = M.cloneRecord(S.saved);
+  record.limits['L2.a'] = to;
+  const before = M.evaluate(S.savedTraces, S.saved), changes = M.diff(S.saved, record);
+  if (changes.length) await commit(record, S.savedTraces, changes, moved ? 'Put back with the shortcut button on this page' : 'Moved to the method limit with the shortcut button on this page');
+  S.draft.limits['L2.a'] = to; // other edits still waiting for a reason are left as they are
+  S.before = pending().length ? M.evaluate(S.savedTraces, S.saved) : before;
+  S.follow = 'L2'; $('follow').value = 'L2'; S.moved = null;
+  refresh();
+});
+
 /* ---------- report page ---------- */
 function drawSheet() {
   const num = $('go-number'), ver = $('go-verdict');
@@ -58,9 +84,9 @@ function drawSheet() {
   ver.setAttribute('aria-pressed', S.follow !== 'S1');
   const r = S.now.rules;
   $('basis').textContent = S.now.accepted
-    ? `${cap(words[r.total.pass])} of six controls are within 15%, at least one at each level. ${cap(words[r.cals.pass])} of eight calibrators hold their limits. That meets ICH M10, the international guideline for these tests (3.3.2).`
-    : `${cap(list(reasons(S.now)))}. Under ICH M10, 3.3.2, the run should be rejected and every study sample in it prepared and analyzed again.`;
-  $('qc').innerHTML = `<table><caption>Quality controls (QCs), the samples of known strength: how far each read from its prepared strength. Up to 15% either way is allowed.</caption>` + [['low', 'L'], ['mid', 'M'], ['high', 'H']].map(([lv, k]) => {
+    ? `${cap(words[r.total.pass])} of six control samples are within 15%, at least one at each strength. That meets ICH M10, the international guideline (3.3.2).`
+    : `${cap(list(reasons(S.now)))}. ICH M10, the international guideline, says to reject the run and test every sample again (3.3.2).`;
+  $('qc').innerHTML = `<table><caption>Quality controls (QCs), samples of known strength. Up to 15% off is allowed.</caption>` + [['low', 'L'], ['mid', 'M'], ['high', 'H']].map(([lv, k]) => {
     const q = [1, 2].map((i) => S.now.qcRows.find((z) => z.id === k + i));
     return `<tr><td>${{ low: 'Low', mid: 'Medium', high: 'High' }[lv]}, ${q[0].nominal} ng/mL</td>${q.map((z) => `<td class="${z.ok ? '' : 'bad'}">${z.bias === null ? 'none' : (z.bias >= 0.05 ? '+' : '') + n1(z.bias) + '%'}${z.ok ? '' : '<span class="sr"> out</span>'}</td>`).join('')}<td class="dev">${devStrip(q.map((z) => z.bias).filter((v) => v !== null), 15)}</td></tr>`;
   }).join('') + '</table>';
@@ -74,15 +100,14 @@ function drawSheet() {
 }
 function drawSignature() {
   const g = S.sig, el = $('signature');
-  $('sign').hidden = !!g;
-  $('sign').style.display = g ? 'none' : '';
+  $('sign-box').hidden = !!g;
   if (!g) { el.textContent = ''; return; }
   const waiting = S.digest === null, holds = !pending().length && (waiting || g.digest === S.digest);
   el.innerHTML = `${holds ? '' : '<s>'}Signed by ${esc(g.name)}, ${esc(stamp(g.at))}. Meaning: ${esc(g.meaning.toLowerCase())}.${holds ? '' : '</s>'} ` +
     (holds ? waiting ? 'Checking it against the record.' : `Linked to version <span class="hash">${g.digest.slice(0, 12)}</span>.`
       : '<span class="bad">The record has changed since, so this signature no longer covers it.</span>') +
     ' <button type="button" id="unsign">Clear the signature</button>';
-  $('unsign').onclick = () => { S.sig = null; drawSignature(); $('sign-name').focus(); };
+  $('unsign').onclick = () => { S.sig = null; drawSignature(); $('sign-box').open = true; $('sign-name').focus(); };
 }
 
 /* ---------- deviation strip used in both tables ---------- */
@@ -99,15 +124,13 @@ function drawRows() {
   // 1. what the report rests on
   if (id === 'S1') {
     top.querySelector('.what').textContent = 'Reported result';
-    top.querySelector('.gloss').textContent = 'The number in the report, before rounding';
     setVal('k-top', `${fix((e) => (e.sample.conc === null ? 'no value' : n2(e.sample.conc) + ' ng/mL'))}, reported to one decimal`);
     top.querySelector('.open').innerHTML = `<p>A study sample takes no part in the acceptance rules. Its number can move and the run stays accepted, or the run can fail while its number stays put. To see the second case, follow <button type="button" data-follow="L2">${verdict(ev)}</button>.</p>`;
   } else {
     top.querySelector('.what').textContent = 'Verdict';
-    top.querySelector('.gloss').textContent = 'Whether enough control samples read close to their known strength';
-    setVal('k-top', `${fix((e) => `${e.rules.total.pass} of 6`)} QCs within 15%` + (ev.rules.levels.ok ? ', at least one at every level' : `, <span class="bad">${ev.rules.levels.failing.map((l) => `no ${l} QC`).join(', ')}</span>`));
+    setVal('k-top', `${fix((e) => `${e.rules.total.pass} of 6`)} controls within 15%`);
     const r = ev.rules, mark = (o) => (o.ok ? 'Met.' : '<strong class="bad">Not met.</strong>');
-    top.querySelector('.open').innerHTML = `<table><caption>Six quality controls, each allowed 15% either way.</caption>
+    top.querySelector('.open').innerHTML = `<p>Quality controls (QCs) are samples of known strength, run beside the patient's to check the lab.</p><table>
       <tr><th scope="col">Follow</th><th scope="col">Nominal</th><th scope="col">Found</th><th scope="col">Deviation</th><th scope="col"><span class="sr">Plot</span></th></tr>
       ${[...ev.qcRows].sort((a, b) => a.nominal - b.nominal).map((q) => `<tr><td><button type="button" data-follow="${q.id}" ${q.id === id ? 'aria-current="true" style="font-weight:600"' : ''}>${q.name}</button></td><td>${q.nominal}</td><td>${q.conc === null ? 'none' : n2(q.conc)}</td><td class="${q.ok ? '' : 'bad'}">${q.bias === null ? 'none' : dev(q.bias) + (q.ok ? '' : ', out')}</td><td class="dev">${q.bias === null ? '' : devStrip(q.bias, 15)}</td></tr>`).join('')}</table>
       <ul class="rules"><li>At least two thirds of all QCs within 15%: ${r.total.pass} of ${r.total.total}. ${mark(r.total)}</li>
@@ -125,18 +148,18 @@ function drawRows() {
   } else {
     setVal('k-back', fix(found) + (meta.nominal ? `, ${fix(off)}` : ''));
     const f = ev.fit;
-    $('k-back').querySelector('.open').innerHTML = f ? `<p>The curve run backwards: take the ratio, subtract the intercept, divide by the slope.</p>
+    $('k-back').querySelector('.open').innerHTML = f ? `<p>Back-calculation turns the reading into a concentration: take the ratio, subtract the curve's intercept, divide by its slope.</p>
       <p class="eq">(${n4(me.ratio)} ${f.intercept < 0 ? '+' : '\u2212'} ${Math.abs(f.intercept).toFixed(5)}) / ${f.slope.toFixed(5)} = ${n2(me.conc)} ng/mL</p>` +
       (meta.nominal ? `<p>${esc(meta.name)} was prepared at ${meta.nominal} ng/mL, so it reads ${dev(me.bias)}.</p>` : '') : '<p>No curve can be fitted.</p>';
   }
   // 3. curve
   const line = (e) => (e.fit ? `ratio = ${e.fit.slope.toFixed(5)} \u00d7 conc ${e.fit.intercept < 0 ? '\u2212' : '+'} ${Math.abs(e.fit.intercept).toFixed(5)}` : 'no curve');
-  setVal('k-curve', fix(line));
-  $('k-curve').querySelector('.open').innerHTML = `<p>A straight line by least squares, each point weighted by 1/conc\u00b2 so the low end counts as much as the high end.${ev.fit ? ` Weighted r\u00b2 ${ev.fit.r2.toFixed(4)}.` : ''}</p><div class="curve"></div>`;
+  setVal('k-curve', fix((e) => (e.fit ? 'slope ' + e.fit.slope.toFixed(5) : 'no curve')));
+  $('k-curve').querySelector('.open').innerHTML = `<p>The line that links a reading to a concentration, fitted by least squares with each point weighted by 1/conc\u00b2 so the low end counts as much as the high end.</p><p class="eq">${line(ev)}</p><p>${ev.fit ? ` Weighted r\u00b2 ${ev.fit.r2.toFixed(4)}.` : ''}</p><div class="curve"></div>`;
   if ($('k-curve').open) drawCurve();
   // 4. calibrators
   const badCals = ev.calRows.filter((c) => !c.ok && !c.excluded), outCals = ev.calRows.filter((c) => c.excluded);
-  setVal('k-cals', `${fix((e) => `${e.used} of 8`)} in the fit, ` + (badCals.length ? `<span class="bad">${badCals.length} outside its limit</span>` : 'all within their limits'));
+  setVal('k-cals', `${fix((e) => `${e.used} of 8`)} in the fit` + (badCals.length ? `, <span class="bad">${badCals.length} outside its limit</span>` : ''));
   const calNote = outCals.length
     ? outCals.map((c) => {
       const was = M.evaluate(S.traces, { ...S.draft, excluded: S.draft.excluded.filter((x) => x !== c.id) }).calRows.find((x) => x.id === c.id);
@@ -146,15 +169,15 @@ function drawRows() {
     : badCals.length ? 'M10 says to reject a calibrator that misses its limit and fit again without it.' : 'M10 rejects a calibrator that misses its limit. All eight hold here, so leaving one out would need another reason.';
   const calBox = $('k-cals').querySelector('.open');
   const focused = document.activeElement?.dataset?.cal;
-  calBox.innerHTML = `<table><caption>Untick one to leave it out. A calibrator left out still counts against the 75%.</caption>
+  calBox.innerHTML = `<p>Calibrators are samples of known strength used to draw the line. Untick one to leave it out. It still counts against the 75%.</p><table>
     <tr><th scope="col">In the fit</th><th scope="col">Ratio</th><th scope="col">Found</th><th scope="col">Deviation</th><th scope="col"><span class="sr">Plot</span></th></tr>
     ${ev.calRows.map((c) => `<tr><td><label><input type="checkbox" data-cal="${c.id}" ${c.excluded ? '' : 'checked'}> ${c.nominal} ng/mL</label></td><td>${n4(ev.inj[c.id].ratio)}</td><td>${c.conc === null ? 'none' : n2(c.conc)}</td><td class="${!c.ok && !c.excluded ? 'bad' : ''}">${c.bias === null ? 'none' : dev(c.bias)}</td><td class="dev">${c.bias === null ? '' : devStrip(c.bias, c.limit, c.excluded)}</td></tr>`).join('')}</table>
     <p style="margin-top:10px">${calNote}</p>`;
   if (focused) calBox.querySelector(`[data-cal="${focused}"]`)?.focus();
   // 5. ratio
   const ratio = (e) => { const x = e.inj[id]; return x.ratio === null ? `analyte area ${n0(x.a.area)}` : n4(x.ratio); };
-  setVal('k-ratio', fix(ratio) + (me.ratio === null ? '' : ` = ${fix((e) => n0(e.inj[id].a.area))} / ${fix((e) => n0(e.inj[id].s.area))}`));
-  $('k-ratio').querySelector('.open').innerHTML = `<p>Analyte peak area over internal standard area, in counts times seconds. The internal standard is added in the same amount to every vial, so losses that hit both compounds cancel out. Each area is the sum of trapezoids between two limits, above a straight baseline drawn from one limit to the other.</p>`;
+  setVal('k-ratio', fix(ratio));
+  $('k-ratio').querySelector('.open').innerHTML = `<p>The drug's peak area over that of the internal standard, a marker added in the same amount to every vial so that losses cancel out.</p>${me.ratio === null ? '' : `<p class="eq">${n0(me.a.area)} / ${n0(me.s.area)} = ${n4(me.ratio)}</p>`}<p> Each area is the sum of trapezoids between two limits, above a straight baseline drawn from one limit to the other.</p>`;
 }
 
 function drawCurve() {
@@ -229,7 +252,7 @@ let sweepKey = '', sweepOut = [];
 function drawChart() {
   if (!chart.svg) buildChart();
   const W = Math.max(280, $('chart').clientWidth), phone = W < 480;
-  const Ha = phone ? 196 : Math.max(160, Math.min(300, innerHeight - 700)), Hs = phone ? 62 : 58;
+  const Ha = phone ? 196 : Math.max(160, Math.min(300, innerHeight - 680)), Hs = phone ? 62 : 58;
   const T = 22, gapY = 40, yA = T + Ha, yS = yA + gapY + Hs, H = yS + 44;
   const L = 2, R = W - 2, x = (t) => L + ((t - 1.8) / 0.8) * (R - L);
   chart.t = (px) => 1.8 + ((px - L) / (R - L)) * 0.8;
@@ -311,9 +334,9 @@ function drawResult() {
   if (!changed) {
     if (id === 'L2') {
       const lim = M.limitsOf(S.draft, 'L2', 'a');
-      if (lim[1] !== M.AUTO[1] || lim[0] !== M.AUTO[0]) out.push(`${S.chain.length <= 2 ? 'Analyst 1 ended this peak' : 'This peak ends'} at ${lim[1].toFixed(3)} min. The method's own limit is ${M.AUTO[1].toFixed(3)} min, past the shoulder.`);
+      if (lim[1] !== M.AUTO[1] || lim[0] !== M.AUTO[0]) out.push(`${S.chain.length <= 2 ? 'Analyst 1 ended this peak' : 'This peak ends'} at ${lim[1].toFixed(3)} min. The method's own limit is ${M.AUTO[1].toFixed(3)}.`);
       out.push(`QC low 2 reads ${dev(me.bias)}, ${M.within(me.bias, 15) ? 'inside' : 'outside'} the 15% allowed. The other low QC reads ${dev(b.inj.L1.bias)}${M.within(b.inj.L1.bias, 15) ? '.' : ' and is already out, so the run hangs on this one.'}`);
-    } else if (id === 'S1') out.push('This is the vial behind the reported concentration. Moving these limits changes that number and leaves the verdict alone, because study samples take no part in the acceptance rules.');
+    } else if (id === 'S1') out.push('This is the vial behind the reported number. Moving its limits changes the number and leaves the verdict alone.');
     else if (meta.kind === 'blank') out.push('Plasma with nothing added. What remains between the limits is noise, plasma background and any carryover.');
     else out.push(`${meta.name}${me.bias === null ? '.' : ` reads ${dev(me.bias)}.`} The run is ${verdict(b)}.`);
   } else {
@@ -327,7 +350,7 @@ function drawResult() {
     if (chart.flip) {
       const side = chart.flip.side ? 'right' : 'left';
       if (chart.flip.none) out.push(`No position of the ${side} limit would change the verdict.`);
-      else out.push(`With the ${side} limit anywhere under the red band, the run is rejected.`);
+      else out.push(`Anywhere under the red band, the ${side} limit gets the run rejected.`);
     }
   }
   const el = $('result'), html = out.join(' ');
@@ -337,14 +360,15 @@ function drawResult() {
 /* ---------- raw file ---------- */
 function drawRaw() {
   const c = S.now.carryover, lab = S.draft.lab, v = c.analyte;
-  $('raw-note').textContent = `${M.SEQUENCE.length} injections, two traces each, ${(M.GRID.n * 2 * M.SEQUENCE.length).toLocaleString('en-US')} readings. Everything above is computed from these.`;
+  const cutKey = (sid) => String(M.limitsOf(S.draft, sid, 'a'));
+  $('cut-all').disabled = M.SEQUENCE.every((s) => cutKey(s.id) === cutKey(S.follow));
   $('carry-out').textContent = (lab.carry * 100).toFixed(2) + '%';
   $('carry').value = (lab.carry * 100).toFixed(2);
   const sid = $('spike-id').value, sp = Math.round((lab.spike[sid] || 0) * 100);
   $('spike').value = sp; $('spike-out').textContent = (sp > 0 ? '+' : '') + minus(sp) + '%';
-  $('blank-note').innerHTML = `The blank injected after the 100 ng/mL calibrator responds at ${v < 0.5 ? 'under 1%' : v.toFixed(1) + '%'} of the lowest calibrator. ` +
-    (v <= 20 ? 'M10 3.2.6 sets 20% as the most a blank should show in validation.' : '<strong class="bad">That is above the 20% M10 3.2.6 sets for validation.</strong> In a study run M10 asks for the effect to be assessed, then reduced or justified (3.3.1). It does not reject the run by itself, so neither does this page.') +
-    ` QC low 2 follows QC high 2, so it picks up residue too, and now reads ${S.now.inj.L2.bias === null ? 'no value' : dev(S.now.inj.L2.bias)}. <button type="button" data-follow="B2">Look at the blank</button>`;
+  $('blank-note').innerHTML = `A blank, plasma with no drug, injected after the strongest calibrator responds at ${v < 0.5 ? 'under 1%' : v.toFixed(1) + '%'} of the weakest one. ` +
+    (v <= 20 ? 'M10 allows up to 20% in validation (3.2.6).' : '<strong class="bad">M10 allows up to 20% in validation (3.2.6).</strong> In a study run it asks for the effect to be assessed, then reduced or justified (3.3.1), so this alone does not reject the run.') +
+    ` QC low 2 follows a strong sample and reads ${S.now.inj.L2.bias === null ? 'no value' : dev(S.now.inj.L2.bias)}. <button type="button" data-follow="B2">Look at the blank</button>`;
 }
 const known = new WeakMap(); // raw traces already hashed, so putting a change back shows its hash at once
 let hashTimer = 0, url = null, hashJob = 0;
@@ -385,7 +409,7 @@ slip.innerHTML = `<ul></ul><label>Reason for the change <input type="text" maxle
 function drawSlip() {
   const d = pending();
   if (!d.length) { slip.remove(); return; }
-  const host = $(S.slipAfter), anchor = S.slipAfter === 'k-peaks' ? $('result') : S.slipAfter === 'k-raw' ? $('blank-note') : host.querySelector('.open');
+  const host = $(S.slipAfter), anchor = S.slipAfter === 'k-peaks' ? $('result') : S.slipAfter === 'k-raw' ? $('blank-note') : S.slipAfter === 'cut-all' ? $('cut-all').parentNode : host.querySelector('.open');
   if (slip.previousElementSibling !== anchor) { anchor.after(slip); slip.querySelector('input').value = ''; slip.querySelector('.hintline').textContent = ''; }
   slip.querySelector('ul').innerHTML = d.map((e) => {
     const long = e.old.length > 60;
@@ -393,13 +417,9 @@ function drawSlip() {
   }).join('');
 }
 let recording = false;
-slip.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  if (recording) return;
-  const input = slip.querySelector('input'), reason = input.value.trim();
-  if (!reason) { slip.querySelector('.hintline').textContent = 'The trail will not take a change without a reason.'; input.focus(); return; }
+/** Append changes to the trail and make `record` the recorded version. Edits made meanwhile stay pending. */
+async function commit(record, traces, changes, reason) {
   recording = true;
-  const changes = pending(), record = M.cloneRecord(S.draft), traces = S.traces;
   let chain = S.chain;
   const raw = M.canHash() ? await M.sha256(M.rawFile(traces)) : 'not computed';
   if (M.canHash()) known.set(traces, raw);
@@ -407,9 +427,16 @@ slip.addEventListener('submit', async (e) => {
   S.chain = chain; S.saved = record; S.savedTraces = traces;
   recording = false;
   seal();
+  await verify();
+}
+slip.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (recording) return;
+  const input = slip.querySelector('input'), reason = input.value.trim();
+  if (!reason) { slip.querySelector('.hintline').textContent = 'The trail will not take a change without a reason.'; input.focus(); return; }
+  await commit(M.cloneRecord(S.draft), S.traces, pending(), reason);
   input.value = '';
   slip.remove();
-  await verify();
   refresh();
   document.querySelector('#trail-note a')?.focus({ preventScroll: true });
 });
@@ -437,9 +464,11 @@ function drawTrail() {
   el.className = S.broken ? 'bad' : '';
   el.textContent = !M.canHash() ? 'Entries are not hashed here, because this browser only allows it on https or localhost.'
     : S.broken ? `Entry ${S.broken} does not match its own hash. Someone changed it after it was written, and nothing from there on can be trusted.`
-      : 'Each hash covers its entry and the hash before it. All of them were just recomputed and match.';
+      : 'Each entry has a hash that covers it and the entry before. All match.';
   const t = $('tamper');
   t.hidden = !M.canHash();
+  $('tamper-note').textContent = S.tampered ? el.textContent : '';
+  $('trail-sum').textContent = `Audit trail, ${S.chain.length} entries${S.broken ? `. Entry ${S.broken} has been altered` : ''}`;
   t.textContent = S.tampered ? 'Undo the secret edit' : 'Rewrite the reason in entry 2 in secret';
 }
 $('tamper').addEventListener('click', async () => {
@@ -485,7 +514,7 @@ $('simulate').addEventListener('click', () => {
     if (s <= N) { btn.textContent = `Drawing, ${s} of 1,000`; setTimeout(work); return; }
     btn.textContent = 'Drawn'; 
     const flips = c.up + c.down;
-    $('simulated').innerHTML = `The one cut changed the verdict in <strong>${flips} of 1,000 runs</strong>: ${c.up} went from rejected to accepted and ${c.down} the other way. ${c.pass} pass with the method's limits. So most runs would never notice this choice, and the reported concentration was the same in ${c.same === N ? 'all of them' : c.same + ' of them'}, which is why it takes the trail to find the ones that did.`;
+    $('simulated').innerHTML = `The one cut changed the verdict in <strong>${flips} of 1,000 runs</strong>: ${c.up} went from rejected to accepted and ${c.down} the other way. ${c.pass} pass with the method's limits. The reported concentration was the same in ${c.same === N ? 'all of them' : c.same + ' of them'}.`;
   };
   work();
 });
@@ -513,14 +542,9 @@ document.addEventListener('change', (e) => {
 });
 $('magnify').addEventListener('click', () => { S.zoom = !S.zoom; $('magnify').setAttribute('aria-pressed', S.zoom); drawChart(); });
 $('cut-all').addEventListener('click', () => {
-  startEdit('k-peaks');
+  startEdit('cut-all');
   const lim = [...M.limitsOf(S.draft, S.follow, 'a')];
   for (const s of M.SEQUENCE) S.draft.limits[s.id + '.a'] = [...lim];
-  S.moved = null; refresh();
-});
-$('to-auto').addEventListener('click', () => {
-  startEdit('k-peaks');
-  delete S.draft.limits[S.follow + '.a']; delete S.draft.limits[S.follow + '.s'];
   S.moved = null; refresh();
 });
 const labEdit = () => { S.traces = M.acquire(SEED, S.draft.lab); refresh(true); };
@@ -532,6 +556,7 @@ $('spike').addEventListener('input', (e) => {
   labEdit();
 });
 $('spike-id').addEventListener('change', drawRaw);
+document.addEventListener('click', (e) => { if (e.target.closest('a[href="#trail"]')) $('trail').open = true; });
 $('restart').addEventListener('click', async () => {
   if (recording) return; await reset(); $('sheet').scrollIntoView({ block: 'nearest' }); $('go-verdict').focus({ preventScroll: true }); });
 
@@ -542,8 +567,8 @@ function placeLine() {
   const rects = link.getClientRects(), a = rel(rects[rects.length - 1]), first = rel(rects[0]), sheet = rel($('sheet').getBoundingClientRect());
   const wide = innerWidth > 1000, col = rel($('k-top').getBoundingClientRect());
   const gx = Math.round(col.l - (wide ? 28 : 15));
-  const knots = [...document.querySelectorAll('.knot')].map((k) => { const r = rel(k.getBoundingClientRect()); return r.t + (k.tagName === 'DETAILS' ? 20 : k.id === 'k-peaks' ? 26 : 28); });
-  const last = knots.at(-1);
+  const knots = [...document.querySelectorAll('.knot')].map((k) => { const r = rel(k.getBoundingClientRect()); return r.t + (k.tagName === 'DETAILS' ? 20 : 26); });
+  const last = rel($('chart').getBoundingClientRect()).t + chart.foot.y - 9; // the thread ends at the limit itself
   const wob = (y0, y1) => { // a pen line is never quite straight
     let d = ''; const n = Math.max(1, Math.round(Math.abs(y1 - y0) / 90));
     for (let i = 1; i <= n; i++) { const y = y0 + ((y1 - y0) * i) / n; d += `Q${(gx + (i % 2 ? 1.6 : -1.4)).toFixed(1)} ${(y - (y1 - y0) / n / 2).toFixed(1)} ${gx} ${y.toFixed(1)}`; }
@@ -575,13 +600,13 @@ document.fonts?.ready.then(later);
 /* ---------- main loop: only on input ---------- */
 function refresh(rawChanged = false) {
   S.now = M.evaluate(S.traces, S.draft);
-  drawSheet(); drawRows(); drawChart(); drawResult(); drawRaw(); drawSlip(); drawTrail(); placeLine();
+  drawFinding(); drawSheet(); drawRows(); drawChart(); drawResult(); drawRaw(); drawSlip(); drawTrail(); placeLine();
   if (rawChanged) rehash();
 }
 async function reset() {
   S.saved = M.cloneRecord(firstRecord); S.draft = M.cloneRecord(firstRecord);
   S.traces = S.savedTraces = M.acquire(SEED);
-  Object.assign(S, { before: null, follow: 'L2', chain: seedChain, broken: 0, tampered: null, sig: null, moved: null, zoom: false });
+  Object.assign(S, { before: null, follow: 'L2', chain: seedChain, broken: 0, tampered: null, sig: null, moved: null, zoom: false, back: null });
   $('magnify').setAttribute('aria-pressed', false); $('follow').value = 'L2'; $('spike-id').value = 'L2';
   slip.querySelector('input').value = ''; slip.querySelector('.hintline').textContent = ''; $('sign-name').value = '';
   $('simulated').textContent = ''; $('simulate').disabled = false; $('simulate').textContent = 'Draw 1,000 other runs';

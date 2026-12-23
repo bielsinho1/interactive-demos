@@ -267,6 +267,17 @@ export function digest(walls, leavers) {
   return d;
 }
 
+// How far one wall is from the average wall: mean squared gap of both caught curves over every number of calls,
+// plus the squared gap in leavers without warning. FIRST_WALL is the smallest among numbers 1 to 9999 (see the tests).
+export function gapFromAverage(wall, weights, d) {
+  const s = caughtCurve(wall, rankByScore(wall, weights, d.leavers).order), r = caughtCurve(wall, rankByRule(wall).order);
+  let gap = 0;
+  for (let n = 1; n < s.length; n++) gap += (s[n] - d.score[n]) ** 2 + (r[n] - d.rule[n]) ** 2;
+  const silent = wall.filter((a) => a.leaves && a.state === 'external').length;
+  return gap / (2 * (s.length - 1)) + (silent - d.silent) ** 2;
+}
+export const FIRST_WALL = 5011;
+
 // ---- does calling pay ----
 // caught may be an average. Every call costs, only calls to leavers can save anything.
 export const net = (caught, calls, { save, worth, cost }) => caught * save * worth - calls * cost;

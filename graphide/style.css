@@ -21,6 +21,7 @@ button { cursor: pointer; }
 .top { background: var(--y); padding: 22px var(--pad) 20px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px 48px; align-items: end; border-bottom: 6px solid var(--k); }
 h1 { font-size: clamp(34px, 4.3vw, 60px); line-height: .95; }
 .top p { max-width: 62ch; }
+.lead p + p { margin-top: 8px; } .finding { font-size: 21px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; } .finding strong { font-weight: 800; color: #0b27a8; }
 .top noscript p { margin-bottom: 12px; } .top noscript img { display: block; max-width: 100%; height: auto; border: 3px solid var(--k); }
 html:not(.js) .top, html:not(.js) noscript { display: block; } html:not(.js) .top img { max-width: min(100%, 760px); } html:not(.js) .top > * + * { margin-top: 14px; }
 html:not(.js) :is(.board, .own, .yaml, #lanes, .live) { display: none; }
@@ -37,7 +38,7 @@ main { padding: 0 var(--pad); }
 .step button { position: relative; top: -7px; width: 44px; height: 44px; padding: 0 0 3px; border: 3px solid var(--k); background: var(--w); font-size: 30px; font-weight: 700; line-height: 1; }
 .step button:hover:enabled { background: var(--y); }
 .step button:disabled { border-color: #b9b9b2; color: #8a8a83; cursor: default; }
-.verdict { grid-area: verdict; font-size: 21px; line-height: 1.32; max-width: 112ch; margin-top: 4px; min-height: 2.64em; text-wrap: pretty; overflow-wrap: anywhere; }
+.verdict { grid-area: verdict; font-size: 21px; line-height: 1.32; max-width: 112ch; margin-top: 4px; min-height: 1.32em; text-wrap: pretty; overflow-wrap: anywhere; }
 .verdict strong { font-weight: 700; color: var(--b); }
 
 .set { grid-area: set; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 32px; margin: 10px 0 12px; }
@@ -118,7 +119,7 @@ figcaption { font-size: 17px; margin-bottom: 4px; }
 .moves .gain i.none { width: 0 !important; border-width: 0 0 0 3px; background: none; }
 .moves .gain i.worse { background: var(--k); }
 
-.own { background: var(--y); margin: 0 calc(-1 * var(--pad)); padding: 40px var(--pad) 44px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px 64px; border-block: 6px solid var(--k); }
+.own { background: var(--y); margin: 0 calc(-1 * var(--pad)); padding: 30px var(--pad) 32px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px 64px; border-block: 6px solid var(--k); }
 .own h2 { margin-bottom: 10px; }
 .own code { font: inherit; font-weight: 700; }
 textarea { display: block; width: 100%; margin: 14px 0 12px; border: 3px solid var(--k); background: var(--w); padding: 10px 12px; font-size: 16px; line-height: 1.4; resize: vertical; }
@@ -144,12 +145,13 @@ textarea::placeholder { color: #6b6b64; opacity: 1; }
 .answer td.big { font-size: 34px; font-weight: 800; line-height: 1; }
 #answer-note { margin-top: 14px; }
 
-.gha, .how { padding: 48px 0 0; }
+.more { padding: 28px 0 40px; } .more > details { margin-top: 12px; }
+.gha, .how { padding: 28px 0 0; }
 .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 48px; margin-top: 16px; }
 .cols p + p { margin-top: 12px; }
 .cols code { font: inherit; font-weight: 700; }
 pre { margin: 10px 0 6px; border: 3px solid var(--k); padding: 12px 14px; font-size: 15px; line-height: 1.35; overflow: auto; max-height: 480px; font-family: "Barlow Semi Condensed", sans-serif; tab-size: 2; }
-.how { padding-bottom: 56px; }
+
 details { margin-top: 14px; }
 summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
 .scroll { max-height: 340px; overflow: auto; border-top: 3px solid var(--k); }
@@ -171,11 +173,11 @@ footer :focus-visible { outline-color: var(--y); }
   .cols > :last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
-  .top { grid-template-columns: minmax(0, 1fr); padding-block: 14px 12px; gap: 8px; } .board { padding-top: 12px; }
+  .top { grid-template-columns: minmax(0, 1fr); padding-block: 12px 10px; gap: 6px; } .board { padding-top: 10px; }
   .top p { font-size: 17px; line-height: 1.35; }
-  .say { font-size: 22px; } .say b, .say output { font-size: 42px; } .say > .nb, .say > :last-child { display: block; } .step button { top: -2px; }
-  .verdict { font-size: 18px; min-height: 5.28em; }
-  .set { gap: 10px 20px; }
+  .say { font-size: 17px; } .say output { font-size: 38px; } .say b { font-size: 28px; letter-spacing: -.03em; } .finding { font-size: 18px; } #say-verb::after { content: ""; display: block; } .step button { top: -2px; }
+  .verdict { font-size: 18px; }
+  .set { gap: 7px 20px; margin: 6px 0 8px; }
   .set legend { min-width: 96px; }
   .key { margin-left: 0; } .key i:first-child { margin-left: 0; }
   .curves, .cols { grid-template-columns: minmax(0, 1fr); }

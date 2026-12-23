@@ -17,7 +17,7 @@ const state = {
   base: structuredClone(M.DEFAULTS), // counts before the busy slider scales them
   volume: 1,
   pick: 'none',
-  tried: new Set(['none']),
+  picked: false, // becomes true with the first guess, and every wait is shown from then on
   extraFrom: 120,
   day: 0,
   question: null,
@@ -65,9 +65,9 @@ function moveName(key) {
 function paper(key) {
   if (key === 'none') return '<span></span>';
   if (key === 'extra') return '<i class="slot"></i>';
-  if (key === 'first') return '<span>No work comes off the counter</span>';
+  if (key === 'first') return '<span>No work removed</span>';
   const h = hourOf(key);
-  if (!h.shown) return '<span>There are none to take off</span>';
+  if (!h.shown) return '<span>None to take off</span>';
   const pad = h.whole ? `<span style="flex:${HOUR - h.minutes} 1 0"></span>` : '';
   return `${`<i class="${key}" style="flex-grow:${h.minutes / h.shown}"></i>`.repeat(Math.min(h.shown, 120))}${pad}`;
 }
@@ -98,9 +98,9 @@ function buildMoves() {
 
 function choose(key) {
   state.pick = key;
-  state.tried.add(key);
+  state.picked = true;
   document.querySelector(`input[name=move][value=${key}]`).checked = true;
-  drawMoves(); placeSlips(); drawLanes(); drawAfterPick();
+  drawMoves(); placeSlips(); drawAfterPick();
 }
 
 const resultOf = (key) => state.main?.[MOVES.indexOf(key)];
@@ -126,23 +126,24 @@ function drawMoves() {
     if (!res) { track.innerHTML = '<span class="no">Working it out</span>'; continue; }
     const base = `<span class="base" style="left:${pc(r[0].mean.clinical)}"></span>`;
     if (!Number.isFinite(res.mean.clinical)) { track.innerHTML = '<span class="no">No clinical questions today</span>'; continue; }
-    track.innerHTML = state.tried.has(key)
-      ? `${base}<span class="bar" style="left:${pc(res.dayLow)};width:calc(${pc(res.dayHigh)} - ${pc(res.dayLow)})"></span><span class="dot" style="left:${pc(res.mean.clinical)}"></span><b>${min1(res.mean.clinical)}<span class="sr"> minutes on average</span></b>`
+    track.innerHTML = state.picked || key === 'none'
+      ? `${base}<span class="bar" style="left:${pc(res.dayLow)};width:calc(${pc(res.dayHigh)} - ${pc(res.dayLow)})"></span><span class="dot" style="left:${pc(res.mean.clinical)}"></span><b>${min1(res.mean.clinical)} min</b>`
       : base;
   }
   let ticks = '';
-  for (let v = 0; v <= max + 1e-9; v += step) ticks += `<span style="left:${(v / max) * 100}%">${+v.toFixed(1)}${v === 0 ? ' min' : ''}</span>`;
+  for (let v = 0; v <= max + 1e-9; v += step) ticks += `<span style="left:${(v / max) * 100}%">${+v.toFixed(1)}</span>`;
   $('ticks').innerHTML = ticks;
-  const left = MOVES.filter((k) => !state.tried.has(k)).length;
-  $('all').hidden = left === 0;
+  $('all').hidden = state.picked;
   drawVerdict();
 }
 
 /** True once the visitor has committed to a move. Until then the page does not give the answer away. */
-const hasPicked = () => state.tried.size > 1;
+const hasPicked = () => state.picked;
 
 function drawAfterPick() {
   $('pay-sec').hidden = !hasPicked();
+  $('one-sec').hidden = !hasPicked();
+  if (hasPicked()) drawLanes();
   if (state.main) { drawPay(); drawScenario(); }
   if (state.sweep) drawSweep();
 }
@@ -150,37 +151,45 @@ function drawAfterPick() {
 /** What the strips of paper stand for, before a move is chosen. */
 function intro() {
   const short = ['refill', 'call', 'pa'].filter((t) => hourOf(t).whole);
-  const last = ' The last move removes no work at all.';
-  if (!short.length) return `Each strip below is 60 minutes, whatever it is made of.${last}`;
+  if (!short.length) return 'Each strip of paper is 60 minutes of work.';
   const list = short.map((t) => { const m = Math.round(hourOf(t).minutes); return m ? `only ${m} minutes of ${NAMES[t][1]}` : `no ${NAMES[t][1]}`; });
-  return `A full strip below is 60 minutes. This day has ${list.join(' and ')} to take off.${last}`;
+  return `A full strip is 60 minutes of work. This day has ${list.join(' and ')} to take off.`;
 }
 
+const doing = (k) => ({ none: 'Leaving it as it is', extra: `One more person at ${clock(state.extraFrom)}`, first: 'Letting questions go first' }[k] ?? `Taking ${hourOf(k).shown ? hourOf(k).text : NAMES[k][1]} off`);
+
+/** The move with the shortest average wait for a question, under the current numbers. */
+const bestMove = () => MOVES.filter(possible).reduce((a, b) => (resultOf(b).mean.clinical < resultOf(a).mean.clinical ? b : a));
+
 function drawVerdict() {
-  if (state.pick === 'none') { $('verdict').textContent = intro(); return; }
-  if (!state.main) { $('verdict').textContent = 'Working it out.'; return; }
+  const say = (t) => { $('verdict').textContent = t; };
+  if (!state.picked) return say(intro());
+  if (!state.main) return say('Working it out.');
   const [base] = state.main;
   const r = resultOf(state.pick);
-  if (!Number.isFinite(base.mean.clinical)) { $('verdict').textContent = 'There are no clinical questions in this queue.'; return; }
-  const gap = M.clinicalGap(base, r);
-  const rest = M.restWait(r) - M.restWait(base);
-  const verb = gap.minutes > 0 ? 'down' : 'up';
-  const lead = Math.abs(gap.minutes) < 0.05
-    ? `The average question still waits ${min1(r.mean.clinical)} minutes.`
-    : `The average question now waits ${min1(r.mean.clinical)} minutes, ${verb} from ${min1(base.mean.clinical)}.`;
-  const others = !Number.isFinite(rest) ? '' : Math.abs(rest) < 0.05
-    ? ' Everything else waits about as long as before.'
-    : ` Everything else waits ${min1(Math.abs(rest))} minutes ${rest > 0 ? 'longer' : 'less'}.`;
-  // Another move counts as better or worse only when the paired days tell them apart.
-  let better = 0; let tied = 0;
-  for (const k of MOVES.slice(1)) {
-    if (k === state.pick || !possible(k)) continue;
-    const g = M.clinicalGap(r, resultOf(k));
-    if (Math.abs(g.minutes) <= Math.max(2 * g.se, 0.05)) tied++; else if (g.minutes > 0) better++;
+  const best = bestMove();
+  const b = resultOf(best);
+  const was = min1(base.mean.clinical);
+  const now = min1(r.mean.clinical);
+  const effect = now === was ? `keeps the average wait at ${was} minutes`
+    : `${r.mean.clinical < base.mean.clinical ? 'cuts' : 'raises'} the average wait from ${was} to ${now} minutes`;
+  if (state.pick === best) {
+    const rest = M.restWait(r) - M.restWait(base);
+    const others = !Number.isFinite(rest) ? '' : Math.abs(rest) < 0.05 ? ', and other work waits about as long as before'
+      : `, and other work waits ${min1(Math.abs(rest))} minutes ${rest > 0 ? 'longer' : 'less'}`;
+    const rivals = MOVES.filter((k) => k !== best && possible(k) && level(k, best));
+    return say(`${doing(best)} ${effect}${others}. ${rivals.length ? 'It shares the lead with another move.' : 'That is the best move here.'}`);
   }
-  const rank = better ? ` ${WORDS[better]} of the other moves ${better === 1 ? 'does' : 'do'} better${tied ? ` and ${WORDS[tied].toLowerCase()} about the same` : ''}.`
-    : tied ? ` No other move does clearly better, and ${WORDS[tied].toLowerCase()} ${tied === 1 ? 'does' : 'do'} about the same.` : ' No other move here does better.';
-  $('verdict').textContent = lead + others + rank;
+  const tail = doing(best).replace(/^./, (x) => x.toLowerCase());
+  return say(level(state.pick, best)
+    ? `${doing(state.pick)} ${effect}, about level with the best move, ${tail} (${min1(b.mean.clinical)}).`
+    : `${doing(state.pick)} ${effect}. The best move, ${tail}, brings it to ${min1(b.mean.clinical)}.`);
+}
+
+/** Two moves are level when the paired days cannot tell them apart. */
+function level(k, best) {
+  const g = M.clinicalGap(resultOf(k), resultOf(best));
+  return Math.abs(g.minutes) <= Math.max(2 * g.se, 0.05);
 }
 
 // --- the day as paper ----------------------------------------------------------
@@ -221,9 +230,9 @@ function buildDay() {
   const phone = W < 600;
   const slips = M.makeDay(c, SEED, state.day);
   const rows = c.profile.length;
-  const rh = phone ? 19 : 18;
+  const rh = phone ? 14 : 18;
   const left = phone ? 40 : 48;
-  const top = 26;
+  const top = phone ? 19 : 26;
   const perRow = Array.from({ length: rows }, () => []);
   for (const s of slips) perRow[Math.min(rows - 1, Math.floor(s.at / HOUR))].push(s);
   const longest = Math.max(...perRow.map((r) => r.reduce((a, s) => a + s.minutes, 0)), (c.staff + 1) * HOUR, 1);
@@ -231,10 +240,10 @@ function buildDay() {
   geo = { k, left, top, rh, perRow, W };
   let out = '';
   perRow.forEach((row, h) => {
-    out += `<text x="0" y="${top + h * rh + rh - 6}">${clock(h * HOUR)}</text>`;
+    out += `<text x="0" y="${top + h * rh + rh - (phone ? 3 : 6)}">${clock(h * HOUR)}</text>`;
     for (const s of row) {
       const w = Math.max(0.6, s.minutes * k - (phone ? 0.7 : 1.2));
-      out += `<rect class="slip ${s.type}" data-id="${s.id}" y="${top + h * rh}" width="${w.toFixed(2)}" height="${rh - 4}"><title>${cap(NAMES[s.type][0])}, ${min1(s.minutes)} minutes, arrived ${clock(s.at)}</title></rect>`;
+      out += `<rect class="slip ${s.type}" data-id="${s.id}" y="${top + h * rh}" width="${w.toFixed(2)}" height="${rh - (phone ? 3 : 4)}"><title>${cap(NAMES[s.type][0])}, ${min1(s.minutes)} minutes, arrived ${clock(s.at)}</title></rect>`;
     }
   });
   const H = top + rows * rh;
@@ -244,7 +253,7 @@ function buildDay() {
   // Transitions should show a move, never the first layout.
   $('key').innerHTML = M.TYPES.map((t) => {
     const j = c.jobs[t];
-    return `<li><i class="${t}" style="width:${Math.min(W / 2, Math.max(3, j.mean * k)).toFixed(1)}px"></i>${cap(NAMES[t][1])}, ${min1(j.mean).replace('.0', '')} min</li>`;
+    return `<li><i class="${t}" style="width:${Math.min(W / 2, Math.max(3, j.mean * k)).toFixed(1)}px"></i>${cap(NAMES[t][1])}${{ call: ' (is it ready?)', pa: ' (insurer approval)' }[t] ?? ''}, ${min1(j.mean).replace('.0', '')} min</li>`;
   }).join('');
 }
 
@@ -334,11 +343,11 @@ function drawLanes() {
   const mix = M.TYPES.map((t) => [t, before.lanes.reduce((s, l) => s + l.slips.filter((d) => d.slip.type === t).length, 0)]).filter((x) => x[1]);
   const list = mix.map(([t, k]) => `${k} ${t === 'clinical' ? (k === 1 ? 'other question' : 'other questions') : plural(t, k)}`);
   const joined = list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0];
-  let text = `This question arrived at ${clock(before.me.slip.at)}. ${n ? `Before anyone could take it, the counter had to work through ${joined}. Torn slips were already in someone’s hands.` : 'Somebody was free, so it was taken at once.'}`;
+  let text = `This question arrived at ${clock(before.me.slip.at)}. ${n ? `Ahead of it were ${joined}.` : 'Somebody was free, so it was taken at once.'}`;
   if (after) {
     const gap = before.me.wait - after.me.wait;
     text += Math.abs(gap) < 0.05 ? ' Your move changes nothing for this one.' : ` Your move ${gap > 0 ? 'saves' : 'costs'} it ${min1(Math.abs(gap))} minutes.`;
-  } else text += ' Pick a move above to see the same moment again.';
+  } else text += '';
   $('one-text').textContent = text;
   const qs = questions();
   const i = qs.indexOf(state.question);
@@ -386,7 +395,6 @@ function drawPay() {
   const hours = rows.slice(2);
   if (!Number.isFinite(base.q) || !Number.isFinite(base.o)) { $('pay-h').textContent = 'One kind of work has no queue to share'; $('pay-text').textContent = 'With no clinical questions, or nothing but clinical questions, the order rule has nothing to do.'; return; }
   const best = hours.reduce((a, b) => (b.o < a.o ? b : a));
-  const close = hours.filter((h) => h !== best && h.o - best.o < 0.05 * (first.o - best.o));
   const saveRule = base.q - first.q;
   const saveHour = first.q - best.q;
   const cost = first.o - base.o;
@@ -398,7 +406,7 @@ function drawPay() {
     : duel.minutes < 0 ? 'Here the best hour helps a question more than going first does'
       : first.o - best.o > saveHour ? 'Going first helps the question most, and the hour is worth more to everyone else'
         : 'Going first helps the question most';
-  $('pay-text').textContent = `Letting questions go first ${saveRule >= 0 ? 'takes' : 'adds'} ${min1(Math.abs(saveRule))} minutes ${saveRule >= 0 ? 'off' : 'to'} their wait and ${Math.abs(cost) < 0.05 ? 'changes almost nothing for' : `${cost >= 0 ? 'adds' : 'takes'} ${min1(Math.abs(cost))} ${cost >= 0 ? 'to' : 'off'}`} everything else. Suppose you keep that rule and still have the hour. Its best use for the whole counter is ${best.hour}${close.length ? `, with ${close[0].hour} close behind` : ''}. That saves a question ${min1(saveHour)} more minutes and everything else ${min1(first.o - best.o)}.`;
+  $('pay-text').textContent = `Going first ${saveRule >= 0 ? 'takes' : 'adds'} ${min1(Math.abs(saveRule))} minutes ${saveRule >= 0 ? 'off' : 'to'} a question’s wait and ${Math.abs(cost) < 0.05 ? 'changes almost nothing for' : `${cost >= 0 ? 'adds' : 'takes'} ${min1(Math.abs(cost))} ${cost >= 0 ? 'to' : 'off'}`} everything else. The best hour on top of that saves a question ${min1(saveHour)} and everything else ${min1(first.o - best.o)}.`;
 }
 
 // --- squares -------------------------------------------------------------------------
@@ -406,7 +414,7 @@ function drawPay() {
 function drawSquares() {
   const c = cfg();
   const types = ['refill', 'call', 'pa'].filter((t) => c.jobs[t].perDay > 0);
-  if (!$('sq').open) return; // no width to draw in until it is opened
+  if (!$('method').open) return; // no width to draw in until it is opened
   if (!types.length) { $('squares').innerHTML = ''; $('sq-text').textContent = ''; return; }
   const W = $('squares').clientWidth;
   const longest = Math.max(...types.map((t) => c.jobs[t].mean));
@@ -472,7 +480,7 @@ function drawSweep() {
   for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 17);
   for (const s of series) g += `<path class="curve ln-${s.k}" d="M${s.v.map((v, i) => `${x(LOADS[i]).toFixed(1)} ${y(v).toFixed(1)}`).join('L')}"/>`;
   if (!phone) for (const e of ends) g += `<text x="${W - m.r + 9}" y="${e.y + 4}">${e.s.name}</text>`;
-  box.innerHTML = `<p class="note" style="margin:0 0 .3rem">Average wait of a clinical question in minutes, by how much of the staff’s time the day’s work fills</p>
+  box.innerHTML = `<p class="note" style="margin:0 0 .3rem">A question’s average wait in minutes, by share of staff time filled</p>
     ${phone ? `<ul class="key" style="margin:.2rem 0 .3rem">${series.map((s) => `<li><svg style="display:inline;width:26px;height:10px" aria-hidden="true"><path class="curve ln-${s.k}" d="M0 5H26"/></svg> ${s.name}</li>`).join('')}</ul>` : ''}
     <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${series.map((s) => `${s.name}: ${LOADS.map((l, i) => `${Math.round(l * 100)}% busy ${min1(s.v[i])}`).join(', ')}`).join('. ')}">${g}</svg>`;
   box.dataset.x = JSON.stringify([m, W, H]);
@@ -480,14 +488,14 @@ function drawSweep() {
 
   const at = (l, i) => sw[LOADS.indexOf(l)][i].mean.clinical;
   if (!Number.isFinite(at(0.8, 0))) { $('busy-text').textContent = 'With no clinical questions there is no wait to plot.'; return; }
-  let t = `Going from 60% to 90% busy multiplies the wait by ${(at(0.9, 0) / at(0.6, 0)).toFixed(0)} if nothing else changes. `;
-  if (!hasPicked()) { $('busy-text').textContent = `${t}Pick a move above and it is added to this chart.`; return; }
+  let t = '';
+  if (!hasPicked()) { $('busy-text').textContent = `A question waits ${min1(at(0.6, 0))} minutes at 60% busy and ${min1(at(0.9, 0))} at 90%.`; return; }
   const wins = LOADS.map((l, i) => { const g2 = M.clinicalGap(sw[i][1], sw[i][2]); return g2.minutes > 2 * g2.se ? 1 : g2.minutes < -2 * g2.se ? -1 : 0; });
   const lose = LOADS.filter((_, i) => wins[i] < 0);
   if (!hourOf('pa').shown) t += 'There are no prior authorizations to take off in this mix.';
   else if (!lose.length) t += 'Letting questions go first is at least as good as taking prior authorizations off across this whole range.';
   else if (lose.length === LOADS.length) t += 'With this mix, taking prior authorizations off beats the order rule across this whole range.';
-  else t += `Letting questions go first is not always the better move. At ${pct(lose.at(-1))} busy${lose.length > 1 ? ' and below' : ''}, most of the wait is the slip already in someone’s hands, and taking up to an hour of prior authorizations off gives the shorter wait.`;
+  else t += `Going first is not always best. At ${pct(lose.at(-1))} busy${lose.length > 1 ? ' and below' : ''}, most of the wait is the slip already in someone’s hands, and taking up to an hour of prior authorizations off gives the shorter wait.`;
   $('busy-text').textContent = t;
 }
 const pct = (l) => `${Math.round(l * 100)}%`;
@@ -496,7 +504,7 @@ function drawNow() {
   const l = loadNow();
   $('busy').value = Math.round(l * 100);
   $('busy').setAttribute('aria-valuetext', `${pct(l)} of staff time`);
-  $('busy-out').textContent = `This page is set to ${pct(l)} busy. Drag to change it.`;
+  $('busy-out').textContent = `Set to ${pct(l)} busy. Drag to change the whole page.`;
   const now = $('sweep').querySelector('.now');
   if (!now) return;
   const [m, W, H] = JSON.parse($('sweep').dataset.x);
@@ -580,8 +588,8 @@ worker.onmessage = ({ data }) => {
   if (data.kind === 'main') {
     [state.main] = data.out;
     $('base-mean').textContent = min1(state.main[0].mean.clinical);
-    $('base-p90').textContent = min1(state.main[0].p90.clinical).replace(/\.\d$/, '') === 'n/a' ? 'n/a' : state.main[0].p90.clinical.toFixed(0);
     drawMoves(); drawPay(); drawSquareText(); drawScenario();
+    if (answerWanted) showAnswer();
     if (sweepDue) runSweep(); // one heavy job at a time, the visible one first
   } else {
     state.sweep = data.out;
@@ -622,14 +630,22 @@ function numbersChanged(sweepToo = true) {
 buildMoves(); buildNumbers();
 numbersChanged();
 
-$('all').addEventListener('click', () => { MOVES.forEach((k) => state.tried.add(k)); if (state.pick === 'none') choose('first'); else drawMoves(); });
+let answerWanted = false; // clicked before the first study finished
+function showAnswer() {
+  answerWanted = !state.main;
+  if (answerWanted) { $('verdict').textContent = 'Working it out.'; return; }
+  const best = bestMove();
+  choose(best);
+  document.querySelector(`input[name=move][value=${best}]`).focus({ preventScroll: true });
+}
+$('all').addEventListener('click', showAnswer);
 $('prev').addEventListener('click', () => stepQuestion(-1));
 $('next').addEventListener('click', () => stepQuestion(1));
 $('day-svg').addEventListener('click', (e) => {
   const r = e.target.closest('.slip.clinical');
   if (r) { state.question = +r.dataset.id; placeSlips(); drawLanes(); }
 });
-$('sq').addEventListener('toggle', drawSquares);
+$('method').addEventListener('toggle', drawSquares);
 let dragTimer;
 $('busy').addEventListener('input', () => {
   const l = M.dayLoad(state.base);

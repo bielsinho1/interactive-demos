@@ -24,6 +24,9 @@ h2 a:focus-visible{outline:0}
 h2 a:focus-visible::after{outline:4px solid var(--fg);outline-offset:-10px}
 article:hover h2 a{text-decoration:underline;text-decoration-thickness:3px}
 article p{max-width:34em}
+.skill{font-weight:700;margin-top:10px}
+.wide h2{grid-row:1 / span 2}
+.wide .skill{grid-column:2;margin-top:0}
 img{display:block;width:100%;height:auto}
 .remedy{--bg:#ffab1f;--fg:#0b3b2b}
 .remedy img{border:14px solid #fbfdfd;border-width:14px 10px}
@@ -40,6 +43,8 @@ footer p{max-width:42em}
 @media (max-width:760px){
   header,article,article.flip,article.wide .say,footer{grid-template-columns:minmax(0,1fr)}
   article.flip img{order:0}
+  .wide h2{grid-row:auto}
+  .wide .skill{grid-column:auto}
   /* The two very wide drawings would shrink to nothing: show their left part at a readable size. */
   .wide img{height:190px;object-fit:cover;object-position:left}
 }
