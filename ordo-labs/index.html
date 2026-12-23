@@ -1,859 +1,113 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex, nofollow">
-  <title>21 CFR Part 11 Source-Linked QC Explorer — Prototype for Ordo Labs</title>
-  <style>
-    :root {
-      --bg: #f6f7f8;
-      --surface: #ffffff;
-      --surface-alt: #f1f5f9;
-      --ink: #0f172a;
-      --muted: #475569;
-      --subtle: #64748b;
-      --line: #e2e8f0;
-      --ordo: #0f766e;
-      --ordo-soft: #ccfbf1;
-      --link: #2563eb;
-      --link-soft: #dbeafe;
-      --ok: #059669;
-      --ok-soft: #d1fae5;
-      --fail: #dc2626;
-      --fail-soft: #fee2e2;
-      --warn: #d97706;
-      --warn-soft: #fef3c7;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--sans);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .wrap {
-      max-width: 1140px;
-      margin: 0 auto;
-      padding: 28px 20px 56px;
-    }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-bottom: 18px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--ordo);
-      background: var(--ordo-soft);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 8px;
-      font-weight: 600;
-    }
-
-    h1 {
-      margin: 0 0 6px;
-      font-size: clamp(22px, 3vw, 30px);
-      letter-spacing: -0.025em;
-      line-height: 1.18;
-    }
-
-    .subtitle {
-      margin: 0;
-      font-size: 15px;
-      color: var(--muted);
-      max-width: 710px;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    button {
-      font-family: var(--sans);
-      font-size: 13px;
-      font-weight: 600;
-      padding: 8px 13px;
-      border-radius: 7px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink);
-      cursor: pointer;
-      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
-    }
-
-    button:hover { background: var(--surface-alt); border-color: #cbd5e1; }
-    button:active { transform: translateY(1px); }
-
-    button.danger {
-      background: #fff1f2;
-      border-color: #fda4af;
-      color: #9f1239;
-    }
-    button.danger:hover { background: #ffe4e6; }
-
-    button.primary {
-      background: var(--ordo);
-      color: #ffffff;
-      border-color: var(--ordo);
-    }
-    button.primary:hover { background: #115e59; }
-    button.primary:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .hint-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      background: var(--link-soft);
-      border: 1px solid #bfdbfe;
-      color: #1e3a8a;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 13px;
-      margin-bottom: 16px;
-    }
-
-    .hint-bar strong { color: #1e40af; }
-
-    /* Three-column traceable workspace */
-    .workspace {
-      display: grid;
-      grid-template-columns: 1.15fr 0.9fr 1.2fr;
-      gap: 14px;
-      margin-bottom: 16px;
-      align-items: start;
-    }
-
-    .pane {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    .pane.report-pane {
-      border-color: #99f6e4;
-    }
-
-    .pane-head {
-      padding: 11px 14px;
-      border-bottom: 1px solid var(--line);
-      background: #fafafa;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .pane.report-pane .pane-head {
-      background: #f0fdfa;
-      border-bottom-color: #ccfbf1;
-    }
-
-    .pane-title {
-      font-weight: 700;
-      font-size: 13.5px;
-    }
-
-    .pill {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-
-    .pill.ok { background: var(--ok-soft); color: var(--ok); }
-    .pill.fail { background: var(--fail-soft); color: var(--fail); }
-    .pill.warn { background: var(--warn-soft); color: var(--warn); }
-    .pill.info { background: var(--link-soft); color: var(--link); }
-
-    /* Raw LC-MS/MS table */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      font-family: var(--mono);
-      font-variant-numeric: tabular-nums;
-    }
-
-    th {
-      text-align: left;
-      padding: 8px 10px;
-      background: #f8fafc;
-      color: var(--subtle);
-      font-size: 10.5px;
-      text-transform: uppercase;
-      border-bottom: 1px solid var(--line);
-    }
-
-    td {
-      padding: 8px 10px;
-      border-bottom: 1px solid #f1f5f9;
-      transition: background 0.12s ease;
-    }
-
-    tr.row-hl td {
-      background: #eff6ff;
-      color: #1e3a8a;
-      font-weight: 700;
-    }
-
-    tr.row-oos td {
-      background: #fff1f2;
-      color: #9f1239;
-    }
-
-    tr.row-hl.row-oos td {
-      background: #ffe4e6;
-      outline: 2px solid var(--fail);
-      outline-offset: -2px;
-    }
-
-    /* SOP Rules middle column */
-    .rules-list {
-      padding: 12px;
-      display: grid;
-      gap: 9px;
-    }
-
-    .rule-card {
-      border: 1px solid var(--line);
-      border-left: 3px solid var(--ok);
-      border-radius: 8px;
-      padding: 9px 11px;
-      background: #fcfcfd;
-      font-size: 12.5px;
-      cursor: pointer;
-      transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
-    }
-
-    .rule-card:hover { background: #f8fafc; }
-    .rule-card.fail { border-left-color: var(--fail); background: #fffafb; }
-    .rule-card.active {
-      border-color: var(--link);
-      background: #eff6ff;
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
-    }
-
-    .rule-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--mono);
-      font-size: 11px;
-      margin-bottom: 3px;
-    }
-
-    .rule-name { font-weight: 700; color: var(--ink); }
-    .rule-detail { font-size: 12px; color: var(--muted); }
-
-    /* Drafted QC Release Report */
-    .report-body {
-      padding: 14px 16px;
-      font-size: 13.5px;
-      color: #1e293b;
-    }
-
-    .rep-meta {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--subtle);
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px dashed var(--line);
-    }
-
-    .rep-p {
-      margin: 0 0 11px;
-      line-height: 1.6;
-    }
-
-    .token {
-      display: inline-block;
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 5px;
-      background: var(--link-soft);
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      cursor: pointer;
-      transition: background 0.12s ease, transform 0.08s ease;
-    }
-
-    .token:hover, .token.active {
-      background: var(--link);
-      color: #ffffff;
-      border-color: var(--link);
-    }
-
-    .token.oos {
-      background: var(--fail-soft);
-      color: #be123c;
-      border-color: #fda4af;
-    }
-
-    .token.oos:hover, .token.oos.active {
-      background: var(--fail);
-      color: #ffffff;
-      border-color: var(--fail);
-    }
-
-    .trace-inspector {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #f8fafc;
-      border: 1px solid var(--line);
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--ink);
-    }
-
-    .trace-k {
-      color: var(--subtle);
-      text-transform: uppercase;
-      font-size: 10px;
-      margin-bottom: 3px;
-    }
-
-    .signoff-bar {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .audit-log {
-      margin-top: 10px;
-      padding: 9px 11px;
-      border-radius: 7px;
-      background: #0f172a;
-      color: #e2e8f0;
-      font-family: var(--mono);
-      font-size: 11px;
-      line-height: 1.5;
-    }
-
-    /* Bottom ROI & Time Comparison */
-    .bottom {
-      display: grid;
-      grid-template-columns: 1fr 1.2fr;
-      gap: 16px;
-    }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 16px 18px;
-    }
-
-    .panel h2 {
-      margin: 0 0 4px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .panel .p-sub {
-      margin: 0 0 12px;
-      font-size: 12.5px;
-      color: var(--subtle);
-    }
-
-    .ctrl label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12.5px;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-
-    .ctrl label span {
-      font-family: var(--mono);
-      color: var(--ordo);
-      font-variant-numeric: tabular-nums;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--ordo);
-      cursor: pointer;
-    }
-
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .kpi {
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px 12px;
-    }
-
-    .kpi.hi {
-      background: #f0fdfa;
-      border-color: #99f6e4;
-    }
-
-    .kpi-k {
-      font-family: var(--mono);
-      font-size: 10px;
-      text-transform: uppercase;
-      color: var(--subtle);
-    }
-
-    .kpi-v {
-      font-size: 19px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      margin-top: 2px;
-    }
-
-    .kpi.hi .kpi-v { color: var(--ordo); }
-
-    details {
-      margin-top: 16px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 12px 16px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    summary {
-      cursor: pointer;
-      font-weight: 600;
-      color: var(--ink);
-      font-size: 13px;
-    }
-
-    details ul { margin: 10px 0 4px; padding-left: 18px; }
-    details li { margin-bottom: 4px; }
-
-    footer {
-      margin-top: 28px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 12.5px;
-      color: var(--subtle);
-    }
-
-    footer a {
-      color: var(--ink);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-
-    @media (max-width: 960px) {
-      .workspace, .bottom { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 560px) {
-      .kpis { grid-template-columns: 1fr; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Where does this result come from? Tracing one lab number to its baseline</title>
+<meta name="description" content="Follow an accepted bioanalytical run down to the chromatogram where someone chose the integration limits, move one limit, and see what happens to the verdict.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Cpath d='M2 26h8c4 0 3-20 6-20s2 18 7 20h7' fill='none' stroke='%23111820' stroke-width='2'/%3E%3Cpath d='M22 4v24' stroke='%231c3fae' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div>
-        <div class="badge">Interactive Prototype · Built for Ordo Labs</div>
-        <h1>Source-Linked QC Reports: From Raw LC-MS/MS Export to QA Sign-Off</h1>
-        <p class="subtitle">
-          In regulated CROs and CDMOs, AI cannot be a black box. Hover or click any number in the drafted
-          QC Release Report below to trace it straight back to the raw instrument row and SOP rule—then
-          inject an out-of-spec drift to see human-in-the-loop governance block release automatically.
-        </p>
+<div id="echo" aria-hidden="true"></div>
+<main id="desk">
+  <svg id="line" aria-hidden="true"><path id="line-main"/><path id="line-foot"/><g id="line-knots"></g></svg>
+
+  <header class="intro">
+    <h1>Where does this result come from?</h1>
+    <p>Underneath this report, a person decided where one peak ends. Move that decision, the <a href="#k-peaks">blue line at 2.230 in the chromatogram</a>, and read the report again.</p>
+  </header>
+
+  <div class="tray">
+    <article id="sheet" aria-label="Report page">
+      <div class="sheet-head">
+        <span>Bioanalytical report, run 1</span><span>Synthetic data. No real subject or drug.</span>
       </div>
-      <div class="actions">
-        <button id="cleanBtn" type="button">Clean Batch</button>
-        <button id="oosBtn" class="danger" type="button">Inject Out-of-Spec QC Drift</button>
-        <button id="blankBtn" class="danger" type="button">Inject Blank Carryover</button>
+      <p id="sentence">The plasma concentration in subject 014, four hours after the dose, was
+        <span class="keep"><button type="button" class="ink" id="go-number" aria-controls="thread"></button>.</span> The analytical run was
+        <span class="keep"><button type="button" class="ink" id="go-verdict" aria-controls="thread"></button>.</span></p>
+      <div id="qc"></div>
+      <p id="basis"></p>
+      <div class="sheet-foot">
+        <p id="trail-note"></p>
+        <form id="sign" autocomplete="off">
+          <label>Printed name <input id="sign-name" type="text" maxlength="60" required></label>
+          <label>Meaning <select id="sign-meaning"><option>Review</option><option>Approval</option><option>Responsibility</option><option>Authorship</option></select></label>
+          <button type="submit">Sign this version</button>
+        </form>
+        <p id="signature" aria-live="polite"></p>
       </div>
-    </header>
-
-    <div class="hint-bar">
-      <span><strong>Try it:</strong> Click any highlighted value in the <em>Drafted QC Report</em> (right) or any <em>SOP Rule</em> (center) to trace its exact raw instrument provenance.</span>
-      <span id="batchTag" style="font-family:var(--mono);font-size:12px;">RUN-2026-1214 · LC-MS/MS</span>
-    </div>
-
-    <section class="workspace">
-      <!-- Column 1: Raw Instrument Data -->
-      <div class="pane">
-        <div class="pane-head">
-          <div class="pane-title">1. Raw Instrument Export (LC-MS/MS)</div>
-          <span class="pill info">Read-Only Source</span>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Row</th>
-              <th>Sample</th>
-              <th>Nominal</th>
-              <th>Measured</th>
-              <th>Bias %</th>
-            </tr>
-          </thead>
-          <tbody id="rawBody"></tbody>
-        </table>
-      </div>
-
-      <!-- Column 2: SOP QC Rules -->
-      <div class="pane">
-        <div class="pane-head">
-          <div class="pane-title">2. Automated SOP QC Checks</div>
-          <span class="pill ok" id="sopSummary">4/4 Pass</span>
-        </div>
-        <div class="rules-list" id="rulesList"></div>
-      </div>
-
-      <!-- Column 3: Drafted Report + Human QA Sign-Off -->
-      <div class="pane report-pane">
-        <div class="pane-head">
-          <div class="pane-title">3. Source-Linked QC Release Report</div>
-          <span class="pill ok" id="repStatus">Ready for QA Review</span>
-        </div>
-        <div class="report-body">
-          <div class="rep-meta">
-            DOC: QC-REL-409 · TEMPLATE: SOP-BIO-112 · STANDARD: 21 CFR Part 11 / EU Annex 11
-          </div>
-          <p class="rep-p" id="repP1"></p>
-          <p class="rep-p" id="repP2"></p>
-          <p class="rep-p" id="repP3"></p>
-
-          <div class="trace-inspector" id="traceBox">
-            <div class="trace-k">Live Provenance Trace (Click any blue/red report token)</div>
-            <div id="traceDetail">Select a value above to inspect its raw export row, formula, and SOP rule.</div>
-          </div>
-
-          <div class="signoff-bar">
-            <span id="signHint" style="font-size:12px;color:var(--muted);">AI drafts; qualified QA scientist decides &amp; signs.</span>
-            <button id="signBtn" class="primary" type="button">QA Second-Person Sign-Off</button>
-          </div>
-          <div class="audit-log" id="auditLog">
-            [AUDIT TRAIL · 21 CFR PART 11] Waiting for QA review decision...
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="bottom">
-      <div class="panel">
-        <h2>Lab Throughput Estimator</h2>
-        <p class="p-sub">Compare manual copy-paste + second-person verification against source-linked Ordo drafting.</p>
-        <div class="ctrl" style="margin-bottom:14px;">
-          <label for="batchSlider">Regulated Batches / Month <span id="batchVal">40 batches/mo</span></label>
-          <input id="batchSlider" type="range" min="10" max="150" step="5" value="40">
-        </div>
-        <div class="ctrl">
-          <label for="manualHrsSlider">Manual QC + Report Hours / Batch <span id="manualHrsVal">4.5 hrs</span></label>
-          <input id="manualHrsSlider" type="range" min="2.0" max="8.0" step="0.5" value="4.5">
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2>Estimated Scientist &amp; QA Capacity Reclaimed</h2>
-        <p class="p-sub">Assumes ~75% reduction in drafting &amp; transcription checks while preserving full QA sign-off.</p>
-        <div class="kpis">
-          <div class="kpi hi">
-            <div class="kpi-k">Hours Reclaimed / Mo</div>
-            <div class="kpi-v" id="kpiHours">135 hrs</div>
-          </div>
-          <div class="kpi hi">
-            <div class="kpi-k">Transcription Errors</div>
-            <div class="kpi-v">0 (Linked)</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-k">Annual Time Saved</div>
-            <div class="kpi-v" id="kpiYear">1,620 hrs</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <details>
-      <summary>Regulatory &amp; bioanalytical rules modeled in this prototype</summary>
-      <ul>
-        <li><strong>Bioanalytical acceptance criteria (illustrative ICH M10 / FDA guideline):</strong> Standard QC samples must remain within ±15% of nominal concentration (within ±20% at LLOQ), batch precision (%CV) ≤ 15%, and blank matrix carryover must remain &lt; 20% of LLOQ peak area.</li>
-        <li><strong>Zero-hallucination provenance:</strong> Every calculated value rendered in the report is computed directly from the immutable instrument rows and tied via row IDs—preventing manual copy-paste drift.</li>
-        <li><strong>Human-in-the-loop sign-off:</strong> When an out-of-spec (OOS) or carryover violation occurs, the workflow blocks clean release and records an explicit QA hold/deviation entry instead of silently passing the batch.</li>
-      </ul>
-    </details>
-
-    <footer>
-      <span>Unlisted concept prototype built for Ordo Labs by <strong>Gabriel Neves</strong>.</span>
-      <span>
-        <a href="../index.html">More interactive work</a> ·
-        <a href="mailto:gabrielgdasneves@gmail.com?subject=Ordo%20Labs%20Interactive%20Explainer">gabrielgdasneves@gmail.com</a>
-      </span>
-    </footer>
+    </article>
   </div>
 
-  <script>
-    (function () {
-      const BASE_ROWS = [
-        { row: "R01", sample: "Blank Matrix",  role: "blank", nominal: 0.0,   measured: 0.12,  unit: "ng/mL" },
-        { row: "R02", sample: "LLOQ (2.0)",    role: "lloq",  nominal: 2.0,   measured: 2.09,  unit: "ng/mL" },
-        { row: "R03", sample: "QC-Low #1",     role: "qcl",   nominal: 6.0,   measured: 6.24,  unit: "ng/mL" },
-        { row: "R04", sample: "QC-Low #2",     role: "qcl",   nominal: 6.0,   measured: 5.88,  unit: "ng/mL" },
-        { row: "R05", sample: "QC-Mid #1",     role: "qcm",   nominal: 50.0,  measured: 51.8,  unit: "ng/mL" },
-        { row: "R06", sample: "QC-Mid #2",     role: "qcm",   nominal: 50.0,  measured: 48.9,  unit: "ng/mL" },
-        { row: "R07", sample: "QC-High #1",    role: "qch",   nominal: 160.0, measured: 164.2, unit: "ng/mL" },
-        { row: "R08", sample: "QC-High #2",    role: "qch",   nominal: 160.0, measured: 156.8, unit: "ng/mL" }
-      ];
+  <section id="thread" aria-label="Where the result comes from, step by step">
+    <details class="knot" id="k-top"><summary><span class="what"></span><span class="val"></span></summary><div class="open"></div></details>
+    <details class="knot" id="k-back"><summary><span class="what">Back-calculation</span><span class="val"></span></summary><div class="open"></div></details>
+    <details class="knot" id="k-curve"><summary><span class="what">Calibration curve</span><span class="val"></span></summary><div class="open"></div></details>
+    <details class="knot" id="k-cals"><summary><span class="what">Calibrators</span><span class="val"></span></summary><div class="open"></div></details>
+    <details class="knot" id="k-ratio"><summary><span class="what">Peak area ratio</span><span class="val"></span></summary><div class="open"></div></details>
 
-      let mode = "clean"; // "clean" | "oos" | "blank"
-      let activeRule = "qc_acc";
-      let signed = false;
+    <section class="knot" id="k-peaks" aria-labelledby="peaks-h">
+      <div class="peaks-head">
+        <h2 id="peaks-h">Two peaks in</h2>
+        <label><span class="sr">Injection to follow</span><select id="follow"></select></label>
+        <button type="button" id="magnify" aria-pressed="false">Magnify the baseline</button>
+      </div>
+      <div id="chart"></div>
+      <p id="result" aria-live="polite"></p>
+      <p class="acts"><button type="button" id="cut-all">Use these analyte limits for every injection</button> <button type="button" id="to-auto">Return this injection to the method's limits</button></p>
+    </section>
 
-      const ui = {
-        rawBody: document.getElementById("rawBody"),
-        rulesList: document.getElementById("rulesList"),
-        sopSummary: document.getElementById("sopSummary"),
-        repStatus: document.getElementById("repStatus"),
-        repP1: document.getElementById("repP1"),
-        repP2: document.getElementById("repP2"),
-        repP3: document.getElementById("repP3"),
-        traceDetail: document.getElementById("traceDetail"),
-        signBtn: document.getElementById("signBtn"),
-        signHint: document.getElementById("signHint"),
-        auditLog: document.getElementById("auditLog"),
-        cleanBtn: document.getElementById("cleanBtn"),
-        oosBtn: document.getElementById("oosBtn"),
-        blankBtn: document.getElementById("blankBtn"),
-        batchSlider: document.getElementById("batchSlider"),
-        manualHrsSlider: document.getElementById("manualHrsSlider"),
-        batchVal: document.getElementById("batchVal"),
-        manualHrsVal: document.getElementById("manualHrsVal"),
-        kpiHours: document.getElementById("kpiHours"),
-        kpiYear: document.getElementById("kpiYear")
-      };
+    <section class="knot" id="k-raw" aria-labelledby="raw-h">
+      <h2 id="raw-h">The raw file</h2>
+      <p id="raw-note"></p>
+      <p id="raw-hash"></p>
+      <p><a id="raw-dl" download="synthetic-run-1.csv" href="#raw-h">Download the raw file</a> <span id="raw-dl-note"></span></p>
+      <h3>Change what happened in the lab</h3>
+      <p>These two rewrite the raw file itself, as if the day had gone differently. In a real lab nobody may do this, and the hash is how you would notice.</p>
+      <div class="lab">
+        <label for="carry">Carryover: share of each injection left behind for the next <output id="carry-out" for="carry"></output></label>
+        <input type="range" id="carry" min="0" max="0.3" step="0.01" value="0">
+        <label for="spike">Extra analyte pipetted into <select id="spike-id" aria-label="QC to spike"></select> <output id="spike-out" for="spike"></output></label>
+        <input type="range" id="spike" min="-20" max="20" step="1" value="0">
+      </div>
+      <p id="blank-note"></p>
+    </section>
+  </section>
 
-      function getBatchRows() {
-        return BASE_ROWS.map((r) => {
-          const copy = { ...r };
-          if (mode === "oos" && copy.row === "R07") copy.measured = 191.4; // +19.6% OOS drift
-          if (mode === "blank" && copy.row === "R01") copy.measured = 0.62; // 31% of LLOQ carryover
-          copy.bias = copy.nominal > 0 ? ((copy.measured - copy.nominal) / copy.nominal) * 100 : null;
-          return copy;
-        });
-      }
+  <section id="trail" aria-labelledby="trail-h">
+    <h2 id="trail-h">Audit trail</h2>
+    <p>Part 11 asks for the date, the time, the operator and the old value, still readable (21 CFR 11.10(e)). M10 adds the reason for each reintegration (3.3.6). This one is running on what you do here. It stays in this browser tab and disappears when you reload.</p>
+    <ol id="entries"></ol>
+    <p id="chain" aria-live="polite"></p>
+    <p class="acts"><button type="button" id="tamper"></button> <button type="button" id="restart">Start again from the first version</button></p>
+  </section>
 
-      function evaluateBatch(rows) {
-        const blank = rows.find((r) => r.role === "blank");
-        const lloq = rows.find((r) => r.role === "lloq");
-        const qcs = rows.filter((r) => r.role.startsWith("qc"));
-        const qcHigh = rows.filter((r) => r.role === "qch");
+  <section id="others" aria-labelledby="others-h">
+    <h2 id="others-h">Is this run special?</h2>
+    <p>Yes. I picked it because it sits close to the limit. To see how rare that is, the same model can draw 1,000 other runs and judge each one twice: with the method's limits, and with QC low 2 alone cut at the valley before the shoulder.</p>
+    <p><button type="button" id="simulate">Draw 1,000 other runs</button></p>
+    <p id="simulated" aria-live="polite"></p>
+  </section>
 
-        const carryoverPct = (blank.measured / lloq.nominal) * 100;
-        const blankPass = carryoverPct < 20.0;
-        const lloqPass = Math.abs(lloq.bias) <= 20.0;
-
-        const maxQcBiasRow = qcs.reduce((best, r) => (Math.abs(r.bias) > Math.abs(best.bias) ? r : best), qcs[0]);
-        const qcAccPass = Math.abs(maxQcBiasRow.bias) <= 15.0;
-
-        const meanH = (qcHigh[0].measured + qcHigh[1].measured) / 2;
-        const sdH = Math.sqrt(((qcHigh[0].measured - meanH) ** 2 + (qcHigh[1].measured - meanH) ** 2));
-        const cvHighPct = (sdH / meanH) * 100;
-        const cvPass = cvHighPct <= 15.0;
-
-        const rules = [
-          {
-            id: "blank_co",
-            code: "SOP-QC-01",
-            name: "Blank Carryover (< 20% LLOQ)",
-            pass: blankPass,
-            rows: ["R01", "R02"],
-            valText: carryoverPct.toFixed(1) + "% of LLOQ",
-            formula: "R01 (" + blank.measured.toFixed(2) + ") / R02 nominal (" + lloq.nominal.toFixed(1) + ") = " + carryoverPct.toFixed(1) + "%"
-          },
-          {
-            id: "lloq_acc",
-            code: "SOP-QC-02",
-            name: "LLOQ Accuracy (±20%)",
-            pass: lloqPass,
-            rows: ["R02"],
-            valText: (lloq.bias >= 0 ? "+" : "") + lloq.bias.toFixed(1) + "%",
-            formula: "(R02 " + lloq.measured.toFixed(2) + " − 2.00) / 2.00 = " + (lloq.bias >= 0 ? "+" : "") + lloq.bias.toFixed(1) + "%"
-          },
-          {
-            id: "qc_acc",
-            code: "SOP-QC-03",
-            name: "QC Bias Limit (±15%)",
-            pass: qcAccPass,
-            rows: [maxQcBiasRow.row],
-            valText: (maxQcBiasRow.bias >= 0 ? "+" : "") + maxQcBiasRow.bias.toFixed(1) + "% (" + maxQcBiasRow.sample + ")",
-            formula: maxQcBiasRow.row + " (" + maxQcBiasRow.measured.toFixed(1) + " vs " + maxQcBiasRow.nominal.toFixed(1) + ") = " + (maxQcBiasRow.bias >= 0 ? "+" : "") + maxQcBiasRow.bias.toFixed(1) + "%"
-          },
-          {
-            id: "qc_cv",
-            code: "SOP-QC-04",
-            name: "QC-High Precision (%CV ≤ 15%)",
-            pass: cvPass,
-            rows: ["R07", "R08"],
-            valText: cvHighPct.toFixed(1) + "% CV",
-            formula: "SD(R07=" + qcHigh[0].measured.toFixed(1) + ", R08=" + qcHigh[1].measured.toFixed(1) + ") / mean (" + meanH.toFixed(1) + ") = " + cvHighPct.toFixed(1) + "%"
-          }
-        ];
-
-        return { rows, rules, allPass: rules.every((r) => r.pass), meanH };
-      }
-
-      function render() {
-        const rows = getBatchRows();
-        const ev = evaluateBatch(rows);
-        const selRule = ev.rules.find((r) => r.id === activeRule) || ev.rules[0];
-        const passCount = ev.rules.filter((r) => r.pass).length;
-
-        // 1. Raw table
-        ui.rawBody.innerHTML = "";
-        for (const r of rows) {
-          const isHl = selRule.rows.includes(r.row);
-          const isOos = (r.role === "blank" && (r.measured / 2.0) * 100 >= 20) ||
-                        (r.role.startsWith("qc") && Math.abs(r.bias) > 15);
-          const tr = document.createElement("tr");
-          tr.className = (isHl ? "row-hl " : "") + (isOos ? "row-oos" : "");
-          tr.innerHTML =
-            "<td>" + r.row + "</td>" +
-            "<td>" + r.sample + "</td>" +
-            "<td>" + (r.nominal > 0 ? r.nominal.toFixed(1) : "—") + "</td>" +
-            "<td>" + r.measured.toFixed(2) + "</td>" +
-            "<td>" + (r.bias === null ? ((r.measured / 2.0) * 100).toFixed(1) + "% LLOQ" : (r.bias >= 0 ? "+" : "") + r.bias.toFixed(1) + "%") + "</td>";
-          ui.rawBody.appendChild(tr);
-        }
-
-        // 2. SOP rules
-        ui.sopSummary.textContent = passCount + "/4 Pass";
-        ui.sopSummary.className = "pill " + (ev.allPass ? "ok" : "fail");
-        ui.rulesList.innerHTML = "";
-        for (const r of ev.rules) {
-          const card = document.createElement("div");
-          card.className = "rule-card" + (r.pass ? "" : " fail") + (r.id === activeRule ? " active" : "");
-          card.innerHTML =
-            '<div class="rule-top"><span class="rule-name">' + r.code + '</span>' +
-            '<span class="pill ' + (r.pass ? "ok" : "fail") + '">' + (r.pass ? "PASS" : "OOS FAIL") + '</span></div>' +
-            '<div class="rule-detail">' + r.name + ' · <strong>' + r.valText + '</strong></div>';
-          card.addEventListener("click", () => { activeRule = r.id; render(); });
-          ui.rulesList.appendChild(card);
-        }
-
-        // 3. Report with clickable provenance tokens
-        const rBlank = ev.rules[0], rLloq = ev.rules[1], rAcc = ev.rules[2], rCv = ev.rules[3];
-        const mkTok = (rule, label) =>
-          '<span class="token' + (rule.pass ? "" : " oos") + (rule.id === activeRule ? " active" : "") +
-          '" data-rule="' + rule.id + '">' + label + '</span>';
-
-        ui.repStatus.textContent = ev.allPass ? (signed ? "QA Signed & Released" : "Ready for QA Review") : "Hold — Deviation Flagged";
-        ui.repStatus.className = "pill " + (ev.allPass ? "ok" : "fail");
-
-        ui.repP1.innerHTML =
-          "<strong>System Suitability:</strong> Double-blank interference measured " +
-          mkTok(rBlank, rBlank.valText) + " (threshold &lt; 20%), and LLOQ accuracy recorded " +
-          mkTok(rLloq, rLloq.valText) + " against nominal 2.0 ng/mL.";
-
-        ui.repP2.innerHTML =
-          "<strong>Batch QC Performance:</strong> Worst-case quality-control deviation across Low/Mid/High levels was " +
-          mkTok(rAcc, rAcc.valText) + ", with QC-High duplicate precision at " +
-          mkTok(rCv, rCv.valText) + " (mean " + ev.meanH.toFixed(1) + " ng/mL).";
-
-        ui.repP3.innerHTML = ev.allPass
-          ? "<strong>Draft Recommendation:</strong> All 4 SOP criteria satisfied. Batch eligible for QA second-person electronic sign-off."
-          : "<strong>Draft Recommendation:</strong> <span style='color:var(--fail);font-weight:700;'>RELEASE BLOCKED.</span> Automated SOP check flagged an out-of-spec excursion requiring QA investigation before lot release.";
-
-        document.querySelectorAll(".token").forEach((el) => {
-          el.addEventListener("click", () => { activeRule = el.dataset.rule; render(); });
-          el.addEventListener("mouseenter", () => { if (activeRule !== el.dataset.rule) { activeRule = el.dataset.rule; render(); } });
-        });
-
-        ui.traceDetail.innerHTML =
-          "<strong>" + selRule.code + " · " + selRule.name + "</strong><br>" +
-          "Source rows: <code>" + selRule.rows.join(", ") + "</code> · Formula: <code>" + selRule.formula + "</code> · Status: <strong>" + (selRule.pass ? "PASS" : "FAIL (OOS)") + "</strong>";
-
-        ui.signBtn.textContent = ev.allPass ? (signed ? "Signed (21 CFR Part 11)" : "QA Second-Person Sign-Off") : "Log QA Deviation Hold";
-        ui.signBtn.disabled = signed;
-        ui.signHint.textContent = ev.allPass
-          ? "AI drafts; qualified QA scientist verifies links & signs."
-          : "Clean release disabled while an SOP rule is out-of-spec.";
-
-        if (!signed) {
-          ui.auditLog.textContent = ev.allPass
-            ? "[AUDIT TRAIL · 21 CFR PART 11] Draft compiled from SHA-256 verified export (8 rows). Pending QA sign-off."
-            : "[AUDIT TRAIL · 21 CFR PART 11] ALERT: " + ev.rules.filter((r) => !r.pass).map((r) => r.code).join(", ") + " failed. Release locked pending QA hold.";
-        }
-      }
-
-      function updateThroughput() {
-        const batches = Number(ui.batchSlider.value);
-        const hrs = Number(ui.manualHrsSlider.value);
-        const savedMo = Math.round(batches * hrs * 0.75);
-        ui.batchVal.textContent = batches + " batches/mo";
-        ui.manualHrsVal.textContent = hrs.toFixed(1) + " hrs";
-        ui.kpiHours.textContent = savedMo + " hrs";
-        ui.kpiYear.textContent = (savedMo * 12).toLocaleString("en-US") + " hrs";
-      }
-
-      ui.cleanBtn.addEventListener("click", () => { mode = "clean"; activeRule = "qc_acc"; signed = false; render(); });
-      ui.oosBtn.addEventListener("click", () => { mode = "oos"; activeRule = "qc_acc"; signed = false; render(); });
-      ui.blankBtn.addEventListener("click", () => { mode = "blank"; activeRule = "blank_co"; signed = false; render(); });
-      ui.signBtn.addEventListener("click", () => {
-        const ev = evaluateBatch(getBatchRows());
-        signed = true;
-        const ts = new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC";
-        ui.auditLog.textContent = ev.allPass
-          ? "[AUDIT TRAIL · 21 CFR PART 11] SIGNED by QA Reviewer at " + ts + " · Action: LOT RELEASED · Hash: 9f4c2e...a81b"
-          : "[AUDIT TRAIL · 21 CFR PART 11] SIGNED by QA Reviewer at " + ts + " · Action: OOS DEVIATION HOLD LOGGED · Hash: 3d7a10...c44f";
-        render();
-      });
-
-      ui.batchSlider.addEventListener("input", updateThroughput);
-      ui.manualHrsSlider.addEventListener("input", updateThroughput);
-
-      updateThroughput();
-      render();
-    })();
-  </script>
+  <section id="limits" aria-labelledby="limits-h">
+    <h2 id="limits-h">What this leaves out</h2>
+    <p>The traces are generated: skewed peaks, one late compound from the plasma, random noise. Preparation error, noise and the size of the shoulder are my settings, so the 1,000-run count describes this model and no laboratory. A real run carries many study samples, follows a written integration procedure, and has a second person reviewing changes. M10 covers more than the four checks used here, including incurred sample reanalysis.</p>
+    <p>The hash chain shows that an entry was altered only to someone who kept an earlier hash. A person with full control of the file could rebuild the whole chain. The signature box links a typed name to one version of the record. It does not prove who typed it, and this page is not a validated system.</p>
+    <h2>Rules used</h2>
+    <ul class="sources">
+      <li><a href="https://database.ich.org/sites/default/files/M10_Guideline_Step4_2022_0524.pdf">ICH M10, Bioanalytical method validation and study sample analysis</a>, final version, 24 May 2022. Run acceptance 3.3.2, run contents 3.3.1, carryover 3.2.6, integration 3.3.6.</li>
+      <li>21 CFR Part 11: <a href="https://www.ecfr.gov/current/title-21/part-11/section-11.10">11.10 controls for closed systems</a>, <a href="https://www.ecfr.gov/current/title-21/part-11/section-11.50">11.50 what a signature must show</a>, <a href="https://www.ecfr.gov/current/title-21/part-11/section-11.70">11.70 linking a signature to its record</a>.</li>
+    </ul>
+    <footer>
+      <p>By Gabriel Neves. I work in a hospital pharmacy in Brasília and hold an ICH-GCP certificate. Concept piece I made on my own with Ordo Labs in mind. Not affiliated with them.</p>
+      <p><a href="../index.html">All projects</a> <a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a> <a href="https://github.com/bielsinho1/interactive-demos/tree/main/ordo-labs">Source and tests</a></p>
+    </footer>
+  </section>
+</main>
+<noscript><p style="padding:2rem">This page computes everything in the browser, so it needs JavaScript.</p></noscript>
+<script type="module" src="app.js"></script>
 </body>
 </html>

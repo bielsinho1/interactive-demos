@@ -1,0 +1,45 @@
+@font-face{font-family:"Schibsted Grotesk";src:url(fonts/schibsted-grotesk.woff2) format("woff2");font-weight:400 800;font-display:swap}
+/* Each piece keeps the ground colour of its own page, so the list is a stack of doors. */
+:root{--ink:#16181a;--gutter:clamp(18px,4.5vw,72px)}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:18px/1.5 "Schibsted Grotesk",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:3px}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+header{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px var(--gutter);padding:clamp(28px,4vw,56px) var(--gutter)}
+h1{font-size:clamp(38px,5.4vw,76px);line-height:.98;letter-spacing:-.035em;font-weight:800}
+.lead{font-size:clamp(18px,1.7vw,22px);line-height:1.45;max-width:35em}
+.links{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:16px;font-size:16px}
+article{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px var(--gutter);align-items:center;padding:clamp(28px,4vw,60px) var(--gutter);background:var(--bg);color:var(--fg)}
+article.wide{grid-template-columns:minmax(0,1fr)}
+article.wide .say{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px var(--gutter)}
+article.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+article.flip img{order:-1}
+h2{font-size:clamp(26px,3vw,42px);line-height:1.08;letter-spacing:-.025em;font-weight:750;text-wrap:balance}
+article:not(.wide) h2{margin-bottom:14px}
+h2 a{text-decoration:none}
+h2 a::after{content:"";position:absolute;inset:0}
+h2 a:focus-visible{outline:0}
+h2 a:focus-visible::after{outline:4px solid var(--fg);outline-offset:-10px}
+article:hover h2 a{text-decoration:underline;text-decoration-thickness:3px}
+article p{max-width:34em}
+img{display:block;width:100%;height:auto}
+.remedy{--bg:#ffab1f;--fg:#0b3b2b}
+.remedy img{border:14px solid #fbfdfd;border-width:14px 10px}
+.plena{--bg:#701f2c;--fg:#fff}
+.plena img{max-width:660px;justify-self:center}
+.ordo{--bg:#cfd8e0;--fg:#12171d}
+.ordo img{border:18px solid #fdfeff}
+.blank{--bg:#a9cfef;--fg:#0c1a45}
+.ambral{--bg:#212c50;--fg:#e6e9f2}
+.graphide{--bg:#ffd200;--fg:#000}
+.graphide img{border:14px solid #fff}
+footer{padding:clamp(28px,4vw,56px) var(--gutter);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px var(--gutter);font-size:16px}
+footer p{max-width:42em}
+@media (max-width:760px){
+  header,article,article.flip,article.wide .say,footer{grid-template-columns:minmax(0,1fr)}
+  article.flip img{order:0}
+  /* The two very wide drawings would shrink to nothing: show their left part at a readable size. */
+  .wide img{height:190px;object-fit:cover;object-position:left}
+}

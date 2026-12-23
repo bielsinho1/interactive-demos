@@ -1,498 +1,68 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gabriel Neves — Interactive Technical Explainers &amp; Simulators</title>
-  <meta name="description" content="Custom browser-based interactive explainers, product simulators, and visual models for technical B2B startups.">
-  <style>
-    :root {
-      --bg: #f8f8f6;
-      --surface: #ffffff;
-      --ink: #111827;
-      --muted: #4b5563;
-      --subtle: #6b7280;
-      --line: #e5e7eb;
-      --accent: #0f766e;
-      --accent-soft: #ccfbf1;
-      --warn: #c2410c;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--sans);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    main {
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 56px 24px 80px;
-    }
-
-    header {
-      margin-bottom: 40px;
-      border-bottom: 1px solid var(--line);
-      padding-bottom: 28px;
-    }
-
-    .eyebrow {
-      font-family: var(--mono);
-      font-size: 12px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 10px;
-    }
-
-    h1 {
-      font-size: clamp(26px, 4vw, 34px);
-      line-height: 1.2;
-      letter-spacing: -0.025em;
-      margin: 0 0 14px;
-      font-weight: 700;
-    }
-
-    .lead {
-      font-size: 17px;
-      color: var(--muted);
-      margin: 0 0 20px;
-      max-width: 640px;
-    }
-
-    .cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      font-size: 14px;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--ink);
-      color: #ffffff;
-      text-decoration: none;
-      padding: 9px 16px;
-      border-radius: 6px;
-      font-weight: 500;
-      transition: opacity 0.15s ease;
-    }
-
-    .btn:hover { opacity: 0.88; }
-
-    .meta-note {
-      color: var(--subtle);
-      font-family: var(--mono);
-      font-size: 12.5px;
-    }
-
-    section {
-      margin-top: 38px;
-    }
-
-    h2 {
-      font-size: 15px;
-      font-family: var(--mono);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--subtle);
-      margin: 0 0 14px;
-      font-weight: 600;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 18px 20px;
-    }
-
-    .card h3 {
-      margin: 0 0 6px;
-      font-size: 16px;
-      letter-spacing: -0.01em;
-    }
-
-    .card p {
-      margin: 0;
-      font-size: 14.5px;
-      color: var(--muted);
-    }
-
-    /* Interactive anchor demo */
-    .demo-box {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 20px;
-    }
-
-    .demo-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .demo-title {
-      font-weight: 600;
-      font-size: 16px;
-    }
-
-    .demo-sub {
-      font-size: 13.5px;
-      color: var(--muted);
-      margin: 0 0 16px;
-    }
-
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px;
-      margin-bottom: 16px;
-      padding: 12px 14px;
-      background: var(--bg);
-      border-radius: 8px;
-      border: 1px solid var(--line);
-    }
-
-    .ctrl label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 500;
-      margin-bottom: 6px;
-    }
-
-    .ctrl label span {
-      font-family: var(--mono);
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    canvas {
-      width: 100%;
-      height: 220px;
-      display: block;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: #fcfcfb;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 14px;
-    }
-
-    .stat {
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px 12px;
-      background: var(--bg);
-    }
-
-    .stat-label {
-      font-size: 11.5px;
-      color: var(--subtle);
-      text-transform: uppercase;
-      font-family: var(--mono);
-    }
-
-    .stat-val {
-      font-size: 20px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      margin-top: 2px;
-    }
-
-    .stat-val.danger { color: var(--warn); }
-    .stat-val.good { color: var(--accent); }
-
-    footer {
-      margin-top: 52px;
-      padding-top: 20px;
-      border-top: 1px solid var(--line);
-      font-size: 13px;
-      color: var(--subtle);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    footer a {
-      color: var(--ink);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-
-    @media (max-width: 560px) {
-      main { padding: 36px 16px 56px; }
-      .stats { grid-template-columns: 1fr; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gabriel Neves, interactive explainers</title>
+<meta name="description" content="Six interactive explainers by Gabriel Neves: a pharmacy queue, a clinic's fax pile, a lab report, a clinical trial, customer churn and test machines. Each has a working model you can change.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ffab1f' d='M0 0h7v16H0z'/%3E%3Cpath fill='%23701f2c' d='M7 0h3v16H7z'/%3E%3Cpath fill='%231238e0' d='M10 0h6v16h-6z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="home/style.css">
 </head>
 <body>
-  <main>
-    <header>
-      <div class="eyebrow">Gabriel Neves · Interactive Technical Explainers</div>
-      <h1>I build browser-based simulators and visual explainers for technical B2B products.</h1>
-      <p class="lead">
-        Static copy and screenshots rarely convince engineers, clinicians, or operations leaders.
-        I turn abstract mechanisms, workflows, and ROI models into lightweight interactive pieces
-        visitors can test directly in the browser—no signup, no heavy dependencies.
-      </p>
-      <div class="cta-row">
-        <a class="btn" href="mailto:gabrielgdasneves@gmail.com?subject=Interactive%20Explainer%20Inquiry">
-          gabrielgdasneves@gmail.com
-        </a>
-        <span class="meta-note">Fixed-scope projects · HTML/JS/Canvas · Embeds anywhere</span>
-      </div>
-    </header>
-
-    <section>
-      <h2>What I Build</h2>
-      <div class="grid-2">
-        <div class="card">
-          <h3>Interactive Mechanism Explainers</h3>
-          <p>
-            Visual, playable walkthroughs of how your system actually works—routing, triage,
-            statistical power, verification pipelines—built for homepages and launch posts.
-          </p>
-        </div>
-        <div class="card">
-          <h3>Workflow &amp; ROI Simulators</h3>
-          <p>
-            Real queueing and operational models where prospects adjust their own volume,
-            staffing, or error rates and watch bottlenecks disappear in real time.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h2>Live Micro-Example — Why Operations Break Near 85% Load</h2>
-      <div class="demo-box">
-        <div class="demo-head">
-          <div class="demo-title">Queueing Nonlinearity Explorer (M/M/1 Approximation)</div>
-          <span class="meta-note">Drag sliders to test sensitivity</span>
-        </div>
-        <p class="demo-sub">
-          Teams often assume a 15% reduction in routine administrative load saves 15% of wait time.
-          In real queues operating near capacity, wait time scales as <code>ρ / (1 − ρ)</code>—so
-          offloading a modest share of routine work collapses backlog nonlinearly.
-        </p>
-
-        <div class="controls">
-          <div class="ctrl">
-            <label for="loadSlider">Baseline Utilization (ρ) <span id="loadVal">90%</span></label>
-            <input id="loadSlider" type="range" min="45" max="96" value="90" step="1">
-          </div>
-          <div class="ctrl">
-            <label for="offloadSlider">Routine Work Automated <span id="offloadVal">25%</span></label>
-            <input id="offloadSlider" type="range" min="0" max="50" value="25" step="1">
-          </div>
-        </div>
-
-        <canvas id="queueCanvas" width="736" height="220" aria-label="Queue wait time multiplier curve"></canvas>
-
-        <div class="stats">
-          <div class="stat">
-            <div class="stat-label">Baseline Wait Multiplier</div>
-            <div class="stat-val danger" id="baseMult">9.0×</div>
-          </div>
-          <div class="stat">
-            <div class="stat-label">After Automation</div>
-            <div class="stat-val good" id="newMult">2.1×</div>
-          </div>
-          <div class="stat">
-            <div class="stat-label">Wait Time Reduction</div>
-            <div class="stat-val good" id="reduction">−77%</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <footer>
-      <span>Built in vanilla HTML, CSS, and Canvas. Zero frameworks, instant load.</span>
-      <a href="mailto:gabrielgdasneves@gmail.com">Get in touch →</a>
-    </footer>
-  </main>
-
-  <script>
-    (function () {
-      const canvas = document.getElementById("queueCanvas");
-      const ctx = canvas.getContext("2d");
-      const loadSlider = document.getElementById("loadSlider");
-      const offloadSlider = document.getElementById("offloadSlider");
-      const loadVal = document.getElementById("loadVal");
-      const offloadVal = document.getElementById("offloadVal");
-      const baseMultEl = document.getElementById("baseMult");
-      const newMultEl = document.getElementById("newMult");
-      const reductionEl = document.getElementById("reduction");
-
-      // M/M/1 expected queueing wait in units of service time: Wq / (1/mu) = rho / (1 - rho)
-      function waitMultiplier(rho) {
-        const clamped = Math.min(0.98, Math.max(0.01, rho));
-        return clamped / (1 - clamped);
-      }
-
-      function render() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const rect = canvas.getBoundingClientRect();
-        const w = Math.max(300, Math.round(rect.width));
-        const h = Math.round(rect.height);
-        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-          canvas.width = w * dpr;
-          canvas.height = h * dpr;
-        }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const rho0 = Number(loadSlider.value) / 100;
-        const offload = Number(offloadSlider.value) / 100;
-        const rho1 = rho0 * (1 - offload);
-
-        const m0 = waitMultiplier(rho0);
-        const m1 = waitMultiplier(rho1);
-        const pctDrop = m0 > 0 ? Math.round((1 - m1 / m0) * 100) : 0;
-
-        loadVal.textContent = Math.round(rho0 * 100) + "%";
-        offloadVal.textContent = Math.round(offload * 100) + "%";
-        baseMultEl.textContent = m0.toFixed(1) + "×";
-        newMultEl.textContent = m1.toFixed(1) + "×";
-        reductionEl.textContent = pctDrop > 0 ? "−" + pctDrop + "%" : "0%";
-
-        ctx.clearRect(0, 0, w, h);
-
-        const pad = { l: 46, r: 22, t: 22, b: 32 };
-        const plotW = w - pad.l - pad.r;
-        const plotH = h - pad.t - pad.b;
-        const maxY = 25; // cap axis at 25x (rho ≈ 0.962)
-
-        const xOf = (r) => pad.l + ((r - 0.2) / (0.97 - 0.2)) * plotW;
-        const yOf = (m) => pad.t + plotH - (Math.min(m, maxY) / maxY) * plotH;
-
-        // Subtle horizontal grid
-        ctx.strokeStyle = "#ecece8";
-        ctx.lineWidth = 1;
-        ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-        ctx.fillStyle = "#6b7280";
-        for (const tick of [0, 5, 10, 15, 20, 25]) {
-          const y = yOf(tick);
-          ctx.beginPath();
-          ctx.moveTo(pad.l, y);
-          ctx.lineTo(w - pad.r, y);
-          ctx.stroke();
-          ctx.textAlign = "right";
-          ctx.fillText(tick + "×", pad.l - 8, y + 4);
-        }
-
-        // X axis ticks
-        ctx.textAlign = "center";
-        for (const r of [0.3, 0.5, 0.7, 0.85, 0.95]) {
-          const x = xOf(r);
-          ctx.fillText(Math.round(r * 100) + "%", x, h - 10);
-        }
-
-        // Shaded drop zone between rho1 and rho0
-        ctx.beginPath();
-        ctx.moveTo(xOf(rho1), yOf(0));
-        for (let r = rho1; r <= rho0; r += 0.005) {
-          ctx.lineTo(xOf(r), yOf(waitMultiplier(r)));
-        }
-        ctx.lineTo(xOf(rho0), yOf(m0));
-        ctx.lineTo(xOf(rho0), yOf(0));
-        ctx.closePath();
-        ctx.fillStyle = "rgba(15, 118, 110, 0.12)";
-        ctx.fill();
-
-        // Main curve
-        ctx.beginPath();
-        let started = false;
-        for (let r = 0.2; r <= 0.962; r += 0.004) {
-          const x = xOf(r);
-          const y = yOf(waitMultiplier(r));
-          if (!started) { ctx.moveTo(x, y); started = true; }
-          else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = "#111827";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Connector arrow between baseline and post-automation
-        const x0 = xOf(rho0), y0 = yOf(m0);
-        const x1 = xOf(rho1), y1 = yOf(m1);
-
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = "#0f766e";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y0);
-        ctx.lineTo(x1, y1);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Baseline dot
-        ctx.beginPath();
-        ctx.arc(x0, y0, 6, 0, Math.PI * 2);
-        ctx.fillStyle = "#c2410c";
-        ctx.fill();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Automated dot
-        ctx.beginPath();
-        ctx.arc(x1, y1, 6, 0, Math.PI * 2);
-        ctx.fillStyle = "#0f766e";
-        ctx.fill();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Labels near points
-        ctx.font = "600 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
-        ctx.textAlign = x0 > w - 130 ? "right" : "left";
-        ctx.fillStyle = "#c2410c";
-        ctx.fillText("Manual (" + Math.round(rho0 * 100) + "%)", x0 + (x0 > w - 130 ? -10 : 10), Math.max(16, y0 - 8));
-
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#0f766e";
-        ctx.fillText("Automated (" + Math.round(rho1 * 100) + "%)", Math.min(x1 + 10, w - 130), Math.min(h - 38, y1 + 14));
-      }
-
-      loadSlider.addEventListener("input", render);
-      offloadSlider.addEventListener("input", render);
-      window.addEventListener("resize", render);
-      render();
-    })();
-  </script>
+<header>
+  <h1>Gabriel Neves</h1>
+  <div>
+    <p class="lead">I work in a hospital pharmacy in Brasília and study data science. These are six small working models of problems in health care and software. Change something in each one and see whether the obvious answer holds.</p>
+    <p class="links"><a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a> <a href="https://www.linkedin.com/in/gabriel-neves-ops/">LinkedIn</a> <a href="https://github.com/bielsinho1/interactive-demos">Source code</a></p>
+  </div>
+</header>
+<main>
+  <article class="remedy wide">
+    <div class="say">
+      <h2><a href="remedy/">One hour to spend at the pharmacy counter</a></h2>
+      <p>Two people, one queue. Taking an hour of paperwork off the counter cuts the wait of a clinical question by about a third. Letting questions go first cuts it by almost nine tenths, and costs everyone else a minute.</p>
+    </div>
+    <img src="home/img/remedy.webp" width="1994" height="298" alt="A day of pharmacy work drawn as strips of paper, one row per hour. The 11:00 row runs far past the line marking what two people can finish.">
+  </article>
+  <article class="plena">
+    <div class="say">
+      <h2><a href="plena/">Fourteen faxes came in over the weekend</a></h2>
+      <p>You are the front desk of a clinic on Monday morning. Sort the referrals before the waiting room opens, then see what you overlooked and which change to the process would have helped.</p>
+    </div>
+    <img src="home/img/plena.webp" width="1104" height="896" alt="A faxed referral form filled in by hand. The member ID box is empty.">
+  </article>
+  <article class="ordo flip">
+    <div class="say">
+      <h2><a href="ordo-labs/">Where does this result come from?</a></h2>
+      <p>A lab report says the run was accepted. Follow the number down to the raw signal, move the line where one peak ends, and the same report says rejected.</p>
+    </div>
+    <img src="home/img/ordo-labs.webp" width="1043" height="525" alt="A chromatogram peak with its area hatched between two blue limits, and a small second peak just outside them.">
+  </article>
+  <article class="blank">
+    <div class="say">
+      <h2><a href="blank-bio/">The drug works. The trial fails.</a></h2>
+      <p>A drug that helps a third of patients gets lost in the average. A test at the door can rescue the trial, until the test costs more than the patients it saves.</p>
+    </div>
+    <img src="home/img/blank-bio.webp" width="1160" height="656" alt="People sorted by a test. 48 responders and 12 others are let into the trial, 8 responders are wrongly turned away.">
+  </article>
+  <article class="ambral wide">
+    <div class="say">
+      <h2><a href="ambral/">Six of these 60 customers are about to leave</a></h2>
+      <p>You can call eight of them. Mark your guesses, then compare them with a plain rule and a fitted score. Even the score spends most of its calls on people who were staying.</p>
+    </div>
+    <img src="home/img/ambral.webp" width="1962" height="509" alt="Rows of customer histories in order of risk. The ones that left are lit in white, and several sit outside the hand-drawn line around the first eight.">
+  </article>
+  <article class="graphide flip">
+    <div class="say">
+      <h2><a href="graphide/">Where extra test machines stop helping</a></h2>
+      <p>Add machines to a software test run until one slow file holds up all the others. Paste your own test timings to find where that happens for you.</p>
+    </div>
+    <img src="home/img/graphide.webp" width="1304" height="595" alt="Six lanes of test files packed end to end. One long blue bar, test_checkout.py, sets the finish time.">
+  </article>
+</main>
+<footer>
+  <p>I made each piece on my own with a particular company in mind, named at the bottom of its page. None of them commissioned it. The data in all six is simulated or invented, and each page lists its assumptions and what it leaves out.</p>
+  <p>Built with AI coding tools. The models have tests, which are <a href="https://github.com/bielsinho1/interactive-demos/tree/main/test">in the repository</a>.</p>
+</footer>
 </body>
 </html>
