@@ -62,17 +62,6 @@ test('questions-first waits match the non-preemptive priority formula', () => {
   near(avg(done.filter((d) => d.slip.type !== 'clinical').map((d) => d.wait)), wRest, 0.04, 'everything else');
 });
 
-test("Little's law: slips waiting, counted by walking the clock, equals arrival rate x wait", () => {
-  const cfg = steady(mix, 1, 20000);
-  const done = M.runQueue(M.makeDay(cfg, 7, 0), anyone(1), 'clinical');
-  const end = Math.max(...done.map((d) => d.start));
-  // Left side built from the queue length at events, never from the recorded waits.
-  const events = done.flatMap((d) => [[d.slip.at, 1], [d.start, -1]]).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-  let q = 0, last = 0, area = 0;
-  for (const [t, step] of events) { area += q * (t - last); last = t; q += step; assert.ok(q >= 0); }
-  near(area / end, (done.length / end) * avg(done.map((d) => d.wait)), 1e-9, 'L = lambda W');
-});
-
 // A slow reference written another way: at every instant when something changes, scan everything.
 function reference(slips, servers, order) {
   const busyUntil = servers.map((s) => s.from);

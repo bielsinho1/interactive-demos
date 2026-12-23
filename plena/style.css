@@ -43,6 +43,9 @@ h2:focus{outline:none;box-shadow:none}
 .status{min-height:4.5em;margin-top:14px;color:var(--soft);font-size:15px;line-height:1.45}
 .plain{background:none;border:2px solid #fff;padding:9px 11px;font-weight:600;font-size:15px;cursor:pointer;text-align:left}
 .plain:hover{background:#fff;color:var(--desk)}
+.plain.offer{background:#fff;color:var(--desk)}
+.plain.offer:hover{background:var(--soft)}
+.status span{display:block}.status span+span{margin-top:5px}.status b{font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
 .sidebuttons{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 16px}
 .keys{display:flex;gap:8px;font-size:14px;color:var(--soft);align-items:baseline}
 .keys input{accent-color:#fff}
@@ -201,7 +204,12 @@ summary{cursor:pointer;font-weight:600}
 footer{max-width:1360px;margin:0 auto;padding:26px 32px 48px;font-size:15px}
 footer p{border-top:1px solid var(--rail);padding-top:16px}
 footer p+p{border:0;padding-top:8px;display:flex;flex-wrap:wrap;gap:4px 24px}
-.noscript{padding:20px 32px}
+html:not(.js) :is(.needs-js,.stage,#replay,#process,#breakeven,#assumptions){display:none}
+noscript img{display:block;width:100%;max-width:640px;height:auto;margin-top:14px}
+#assumptions summary{min-height:28px;margin-bottom:10px}#assumptions>p{margin-bottom:18px}
+footer a,summary,.which label,.keys{min-height:24px;display:inline-block}summary{display:list-item}.keys{display:flex}
+.jgroup{font:700 16px/1.3 "Courier Prime",monospace;margin:20px 0 0;padding-bottom:7px;border-bottom:2px solid var(--ink)}
+.jrow .out .pen{font-size:17px}
 
 @media (max-width:1120px){
   .stage{grid-template-columns:minmax(0,1fr) 236px;gap:22px 28px}
@@ -218,7 +226,8 @@ footer p+p{border:0;padding-top:8px;display:flex;flex-wrap:wrap;gap:4px 24px}
   .intro{display:block;margin-bottom:14px}.intro p{font-size:15px;line-height:1.42;margin-top:8px}
   .ticks{gap:8px}.ticks span{white-space:nowrap}.ticks i{width:12px;height:12px;margin-right:4px}.ticks i.x::before,.ticks i.x::after{top:3px;width:13px}
   .cell .ticks{font-size:13px}.hand .cell .ticks{font-size:14.5px}
-  .started .intro p{display:none}.started .intro h1{font-size:19px}
+  .started .intro p{display:none}
+  .stage{scroll-margin-top:0}.tray .card{white-space:nowrap}.started .intro h1{font-size:19px}
   .stage{display:block}
   .side{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-bottom:10px;align-items:center}
   .clock{font-size:38px}.strip{height:18px;margin:0 0 18px}.strip b{top:20px;font-size:12px}
@@ -253,4 +262,5 @@ footer p+p{border:0;padding-top:8px;display:flex;flex-wrap:wrap;gap:4px 24px}
   #basis{padding:40px 14px 24px}footer{padding:20px 14px 36px}
   .knob .track{max-width:none}
 }
+@media (max-width:360px){.trays{padding-left:3px;padding-right:3px;gap:2px}.tray .front{padding:3px 2px}.tray .card{font-size:12.5px;padding:7px 0 0}.clock{font-size:33px}.knob .tie{font-size:12px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fax.arrive,.fax.leave{animation:none}}

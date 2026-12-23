@@ -4,9 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-PtdI6/36DhPdMEgjNWV5ExIEqFovVcjUHPeOyApfBhs='; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Where extra test machines stop helping</title>
 <meta name="description" content="Drag to add machines to a test run and find the point where one slow test sets the finish time. Paste your own JUnit or pytest timings to get the answer for your suite.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Where extra test machines stop helping">
+<meta property="og:description" content="Drag to add machines to a test run and find the point where one slow test sets the finish time. Paste your own JUnit or pytest timings to get the answer for your suite.">
+<meta property="og:url" content="https://bielsinho1.github.io/interactive-demos/graphide/">
+<meta property="og:image" content="https://bielsinho1.github.io/interactive-demos/home/img/og-graphide.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.className='js'</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffd200' d='M0 0h32v32H0z'/%3E%3Cpath d='M3 5h5v6H3zm0 8h5v6H3zm0 8h5v6H3z'/%3E%3Cpath fill='%231238e0' d='M9 5h20v6H9z'/%3E%3Cpath fill='%23fff' stroke='%23000' d='M9.500 13.500h12v5h-12zm0 8h9v5h-9z'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/barlow-semi-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -15,7 +24,8 @@
 <body>
 <header class="top">
   <h1>Where extra test machines stop helping</h1>
-  <p>A test suite can be shared out across machines, but every machine has to start up first, and the slowest piece has to run somewhere in full. Pull the bottom edge of the chart down to add machines.</p>
+  <noscript><p>The chart on this page needs JavaScript, so here is a picture of it with 6 machines, where one slow test file fills almost the whole run.</p><img src="../home/img/graphide.webp" alt="Timeline of a test run. Six machines start up, then one long blue bar, the slowest test file, runs until 6:20. Everything finishes at 6:27."></noscript>
+  <p>Before a software change goes out, a team runs its test suite, a long list of automatic checks, and waits for the last one to finish. Adding machines works like opening supermarket checkouts: it helps until one enormous cart is all that is left. Each machine also needs time to start up. <span class="live">Pull the bottom edge of the chart down to add machines.</span></p>
 </header>
 
 <main>
@@ -38,11 +48,11 @@
       </fieldset>
       <fieldset>
         <legend>Startup</legend>
-        <label><input type="radio" name="boot" value="cold" checked><span>Cold</span></label>
+        <label><input type="radio" name="boot" value="cold" checked><span>Full</span></label>
         <label><input type="radio" name="boot" value="cached"><span>Cached</span></label>
         <label class="secs"><input type="number" id="secs" min="0" max="900" step="1" inputmode="numeric" aria-label="Startup in seconds"> seconds</label>
       </fieldset>
-      <p class="key"><i class="k-boot"></i>startup <i class="k-work"></i>tests <i class="k-long"></i><span id="key-long">longest file</span></p>
+      <p class="key"><i class="k-boot"></i>startup <i class="k-work"></i>tests <i class="k-long"></i><span id="key-long">longest file</span> <span class="nb"><i class="k-floor"></i>floor, the fastest possible finish</span></p>
     </form>
 
     <div class="load">
@@ -78,7 +88,7 @@
   <section class="own" aria-labelledby="own-h">
     <div class="own-in">
       <h2 id="own-h">Use your own timings</h2>
-      <p>Paste them or drop a file. JUnit XML, <code>pytest --durations=0</code> output, a pytest-split <code>.test_durations</code> file, and plain lines of a name and a time all work.</p>
+      <p>Paste them or drop a file. JUnit XML (the report format most test tools can export), <code>pytest --durations=0</code> output, a pytest-split <code>.test_durations</code> file, and plain lines of a name and a time all work.</p>
       <label for="paste" class="sr">Test timings</label>
       <textarea id="paste" spellcheck="false" autocomplete="off" rows="8" placeholder="tests/test_cart.py::test_merge_after_login 12.4&#10;tests/test_cart.py::test_quantity_limit 0.8&#10;tests/test_search.py::test_full_reindex 2m 5s"></textarea>
       <div class="row">
@@ -103,18 +113,18 @@
     <h2 id="gha-h">What plain GitHub Actions can already do</h2>
     <div class="cols">
       <div>
-        <p>Most of this chart needs no extra product. A <a href="https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations">matrix</a> starts one job per shard, up to <a href="https://docs.github.com/en/actions/reference/limits">256 per workflow run</a>, and <code>max-parallel</code> caps how many run together. The plan sets another cap: 20 standard jobs at once on Free, 60 on Team. Past that, jobs wait in a queue this model ignores.</p>
-        <p>The <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching">dependency cache</a> covers part of the startup cost. Entries unused for 7 days are removed. The runner still has to boot, check out the code and restore the cache.</p>
+        <p>GitHub Actions is the service many teams already use to run their tests, and most of this chart needs no extra product. A <a href="https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations">matrix</a> starts one job for each share of the tests (a shard), up to <a href="https://docs.github.com/en/actions/reference/limits">256 per workflow run</a>, and <code>max-parallel</code> caps how many run together. The plan sets another cap: 20 standard jobs at once on Free, 60 on Team. Past that, jobs wait in a queue this model ignores.</p>
+        <p>The <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching">dependency cache</a> keeps downloaded packages between runs, which covers part of the startup. Entries unused for 7 days are removed. The runner still has to boot, check out the code and restore the cache.</p>
         <p>GitHub <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">rounds each job up to a whole minute</a> when it bills. <span id="rounding"></span></p>
       </div>
       <div>
-        <p>The matrix knows nothing about your tests. The test tool decides what each shard runs. Playwright <a href="https://playwright.dev/docs/test-sharding">shards by file</a> unless <code>fullyParallel</code> is on, and balances by number of tests. <a href="https://pypi.org/project/pytest-split/">pytest-split</a> shares out single tests using stored durations.</p>
-        <p>Sharing out by file can never finish before the longest file does. Sharing out by test moves that limit down to the longest test, provided the tests in a file do not depend on each other.</p>
+        <p>The matrix only starts the jobs, and the test tool decides which tests go in each one. Playwright, a tool for testing websites, <a href="https://playwright.dev/docs/test-sharding">shards by file</a> unless <code>fullyParallel</code> is on, and balances by number of tests. <a href="https://pypi.org/project/pytest-split/">pytest-split</a>, an add-on for the Python tool pytest, shares out single tests using stored durations.</p>
+        <p>Sharing out by file can never finish before the longest file does. If the tests in a file do not depend on each other, sharing out by test lowers that limit to the longest single test.</p>
       </div>
       <div class="yaml">
         <p id="yaml-note"></p>
         <pre id="yaml" tabindex="0" aria-label="Workflow file"></pre>
-        <p class="small">Run <code>pytest --store-durations</code> once and commit the file first. pytest-split takes tests in their listed order, so its shards can be a little less even than the packing drawn here.</p>
+        <p class="small">Run <code>pytest --store-durations</code> once and commit the file first. With <code>least_duration</code>, pytest-split <a href="https://github.com/jerry-git/pytest-split/blob/0.11.0/src/pytest_split/algorithms.py">places the longest test first</a>, always in the lightest group, which is the rule drawn here.</p>
         <button type="button" id="copy" class="plain">Copy the workflow</button>
       </div>
     </div>
@@ -125,14 +135,14 @@
     <div class="cols">
       <div>
         <p>Every machine pays the startup time. Then the longest remaining piece always goes to the machine that is free first. This is longest processing time first, a standard scheduling rule. Its result is at most <a href="https://en.wikipedia.org/wiki/Longest-processing-time-first_scheduling">4/3 − 1/(3m)</a> times the best possible packing on <i>m</i> machines, before startup. <span id="gap"></span></p>
-        <p>The floor is the startup plus the longest piece that cannot be split. Scheduling people would call that piece the longest indivisible job. It is a cousin of Amdahl's law, which is about a share of work that stays serial. Here every test can run at the same time as every other one. The floor is there because one of them is long.</p>
+        <p>The floor is the startup plus the longest piece that cannot be split. Scheduling people would call that piece the longest indivisible job. It is related to Amdahl's law, which covers work where some share can only run one step after another. In this model all the tests could run at the same time, and the limit comes from the length of a single one.</p>
       </div>
       <div>
         <p>The model knows every duration in advance and expects it to repeat. Real tests vary from run to run, so a real run usually finishes a little later than its plan.</p>
         <p>It also leaves out waiting for a free runner, retries, tests that must run in order, and the final step that merges reports. Splitting a test assumes both halves take half the time. If they share a long setup, each half pays for it and you save less.</p>
       </div>
       <div>
-        <p id="sample-note">The sample suite is invented: 176 tests for a made-up online shop, with believable names and times. Startup of 90 seconds cold and 25 cached are starting values to replace with yours.</p>
+        <p id="sample-note">The sample suite is invented: 176 tests for a made-up online shop, with believable names and times. A full startup of 90 seconds and a cached one of 25 are starting values to replace with yours.</p>
         <details id="lanes"><summary>Read the packing as a table</summary><div class="scroll" tabindex="0" role="region" aria-label="Packing by machine"><table><thead><tr><th scope="col">Machine</th><th scope="col">Finishes</th><th scope="col">Pieces</th><th scope="col">Longest piece on it</th></tr></thead><tbody id="lanes-body"></tbody></table></div></details>
       </div>
     </div>
@@ -140,7 +150,7 @@
 </main>
 
 <footer>
-  <p>Concept piece I made on my own with Graphide in mind. Not affiliated with them. I work in a hospital pharmacy in Brasília and study Data Science.</p>
+  <p>Concept piece I made on my own with Graphide in mind. Not affiliated with them. I work in a hospital pharmacy in Brasília and study data science. By Gabriel Neves.</p>
   <p><a href="../index.html">All projects</a> <a href="https://github.com/bielsinho1/interactive-demos/tree/main/graphide">Source code</a> <a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a></p>
 </footer>
 <p id="live" class="sr" aria-live="polite"></p>

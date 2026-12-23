@@ -29,7 +29,7 @@ function fmt(sec) {
 const mins = (sec) => { const x = sec / 60; return x < 99.95 ? x.toFixed(1) : Math.round(x).toLocaleString('en'); };
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-/** The end of a path or test id is the part people recognise. */
+/** The end of a path or test id is the part people recognize. */
 function shortName(u, max = 60) {
   let s = u.name;
   if (s.includes('::')) s = s.slice(s.lastIndexOf('::') + 2);
@@ -294,7 +294,7 @@ function paintCurves() {
     { line: true, label: `${state.m}: ${fmt(v.pack.wall)}` });
   columns($('bill'), 176, (m) => m * v.boot + work, (m) => [['boot', m * v.boot], ['work', work]],
     { label: `${state.m}: ${mins(v.pack.machineSec)} min` });
-  $('bill-note').textContent = `The tests take ${mins(work)} minutes however they are shared out. Each machine adds another ${fmt(v.boot)} of startup.`;
+  $('bill-note').textContent = `The tests take ${mins(work)} minutes however they are shared out. Each machine adds another ${fmt(v.boot)} of startup. Machine minutes add up the time of every machine, which is what a cloud service charges for.`;
 }
 
 // --------------------------------------------------------------------- words
@@ -367,7 +367,7 @@ function paintMoves() {
   const flip = mode === 'file' ? 'test' : 'file';
   const moves = [
     [m >= MACHINE_LIMIT ? 'Already at 256 machines' : `Double to ${dbl} machines`, dbl > m && (() => pack(v.units, dbl, v.boot)), () => { state.span = Math.max(state.span, Math.ceil(dbl / 8) * 8); state.m = dbl; }],
-    [other === 'cached' ? 'Start from the cache' : 'Go back to a cold start', () => pack(v.units, m, state.secs[other]), () => { state.boot = other; }],
+    [other === 'cached' ? 'Start from the cache' : 'Go back to a full startup', () => pack(v.units, m, state.secs[other]), () => { state.boot = other; }],
     [`Split ${shortName(u, 40)}${partOf(u)}`, cuts && (() => pack(buildUnits(state.tests, mode, cuts), m, v.boot)), doSplit],
     [`Share out by ${flip} instead`, () => pack(buildUnits(state.tests, flip, state.cuts[flip]), m, v.boot), () => { state.mode = flip; }],
   ];
@@ -411,7 +411,7 @@ function paintAnswer() {
   const rows = [
     ['Machines to get within 10% of the floor', (c) => count(c.s.near), 'big'],
     ['Finish time with that many', (c) => (c.s.near ? fmt(c.s.walls[c.s.near - 1]) : 'not reached')],
-    ['Floor', (c) => fmt(c.s.floor)],
+    ['Floor, the fastest possible finish', (c) => fmt(c.s.floor)],
     ['Held up by', (c) => `${shortName(c.u)}, ${fmt(c.u.sec)}`],
     ['Last machine that helps', (c) => count(c.s.last)],
   ];

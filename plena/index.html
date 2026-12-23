@@ -4,8 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Fourteen faxes before eleven: a morning at a referral desk</title>
+<title>Fourteen faxes came in over the weekend</title>
 <meta name="description" content="Work a pile of faxed referrals at a specialty clinic, see where the minutes went, then change one part of the process and run the same pile 400 times.">
+<meta property="og:title" content="Fourteen faxes came in over the weekend">
+<meta property="og:description" content="Work a pile of faxed referrals at a specialty clinic, see where the minutes went, then change one part of the process and run the same pile 400 times.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bielsinho1.github.io/interactive-demos/plena/">
+<meta property="og:image" content="https://bielsinho1.github.io/interactive-demos/home/img/og-plena.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('js')</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23701f2c'/%3E%3Cpath d='M8 4h16v24H8z' fill='%23f3f3f1'/%3E%3Cpath d='M11 9h10M11 13h10M11 17h4' stroke='%231d1a1d' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/courier-prime-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/libre-franklin-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -23,7 +32,8 @@
 <section id="desk" aria-labelledby="title">
   <header class="intro">
     <h1 id="title">Fourteen faxes came in over the weekend</h1>
-    <p>It is Monday, 8:00, and you are the front desk at Larkmoor Digestive Clinic. Each fax sends a patient to you. Read it, then put it in a tray. Everything costs minutes, and the waiting room opens at 11:00.</p>
+    <noscript><p>This page needs JavaScript to hand you the faxes, so here is a picture of the desk.</p><img src="../home/img/plena.webp" alt="A faxed referral form on a dark red desk, next to five trays for sorting it"></noscript>
+    <p class="needs-js">It is Monday, 8:00, and you are the front desk at Larkmoor Digestive Clinic. Each fax is a referral, a doctor's office asking your specialists to see a patient. Opening one takes <span id="readcost">3 minutes</span>, and each tray shows what it costs to use. The waiting room opens at 11:00.</p>
   </header>
 
   <div class="stage">
@@ -33,7 +43,7 @@
       <p class="counts" id="counts"></p>
       <p class="status" id="status" role="status" aria-live="polite"></p>
       <div class="sidebuttons">
-        <button type="button" class="plain" id="finish">Finish the morning for me</button>
+        <button type="button" class="plain" id="finish">Let a clerk finish and show me the result</button>
         <button type="button" class="plain" id="restart" hidden>Start over</button>
       </div>
       <label class="keys"><input type="checkbox" id="keys" checked> Letter keys work the trays</label>
@@ -51,7 +61,7 @@
   <h2 id="replay-h">The morning, played back</h2>
   <div id="replay-empty">
     <p>When the pile is done, or when you stop, the desk's own journal prints here. It shows every minute, who waited longest and what was overlooked.</p>
-    <button type="button" class="plain" id="finish2">Finish the morning for me</button>
+    <button type="button" class="plain" id="finish2">Let a clerk finish and show me the result</button>
   </div>
   <div id="replay-body" hidden></div>
 </section>
@@ -59,7 +69,7 @@
 <section id="process" aria-labelledby="process-h">
   <div class="inner">
     <h2 id="process-h">Change one thing and run the pile again</h2>
-    <p class="lead">A simulated clerk works the pile <span id="runs">400</span> times, in a new order each time and with new luck on the phone. The clerk is good and human, and reads past <span id="missU">15</span> in 100 urgent notes. Each row changes one part of the process and leaves everything else alone.</p>
+    <p class="lead">A simulated clerk works the pile <span id="runs">400</span> times, in a new order each time and with new luck on the phone. The clerk is careful but still reads past <span id="missU">15</span> in 100 urgent notes. Each row changes one part of the process and leaves everything else alone.</p>
     <fieldset class="which">
       <legend>Work through</legend>
       <label><input type="radio" name="pile" value="same" checked> the same fourteen faxes</label>
@@ -76,27 +86,29 @@
   <h2 id="basis-h">What this rests on</h2>
   <div class="cols">
     <div class="prose">
-      <p>Every minute and percentage in the list is an assumption. I chose them, nobody timed them. Change any of them and the runs above update. Your next morning at the desk uses them too.</p>
+      <p>Every minute and percentage behind this page is an assumption of mine, with no measurements behind it.</p>
       <p id="breakeven"></p>
       <h3>What it leaves out</h3>
-      <p>The clerk never tires, never gets interrupted and never learns which offices are slow. Real clerks do all three. A required form also moves work to the referring office, and that time is not counted here. An office that finds the form annoying may send its patients elsewhere, which would look like an improvement on this page.</p>
+      <p>The simulated clerk works at one steady pace, while an actual one would get tired and interrupted, and would learn over time which offices are slow to answer. An online form also moves work to the office that sends the patient, and that time is not counted here. An office that finds the form annoying may send its patients elsewhere, which would look like an improvement on this page.</p>
       <p>The machine makes each mistake independently. A real one would tend to fail on the same kind of page over and over, such as bad handwriting. Its price, its setup and the checking it needs after an update are missing as well.</p>
-      <p>Urgent here means a nurse should see it this morning. The nurse decides what happens next. Nothing on this page is guidance on symptoms.</p>
+      <p>Urgent here only means that a nurse should look at the fax this morning and decide what happens next. Please do not read any of it as guidance on symptoms.</p>
       <h3>Is the problem real</h3>
       <p>In a 2008 survey of 4,720 US physicians, 69.3% of primary care doctors said they always or mostly send the patient's history and the reason for the referral. Only 34.8% of specialists said they always or mostly receive it. <a href="https://pubmed.ncbi.nlm.nih.gov/21220662/">O'Malley and Reschovsky, 2011</a></p>
-      <p>In one large US health system, 38.9% of 103,737 attempts to schedule a referral had no appointment date on record. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5910374/">Patel and others, 2018</a>. Both describe referrals in general. Neither one measures fax desks or the minutes used here.</p>
-      <p>I work in a hospital pharmacy in Brasília. None of these numbers come from there.</p>
+      <p>In one large US health system, 38.9% of 103,737 attempts to schedule a referral had no appointment date on record. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5910374/">Patel and others, 2018</a>. Both studies describe referrals in general, so they say nothing about fax desks or the minutes used here.</p>
+      <p>I work in a hospital pharmacy in Brasília, and none of these numbers come from there.</p>
     </div>
-    <form id="assume" aria-label="Assumptions"></form>
+    <details id="assumptions"><summary>See and change the assumptions</summary>
+      <p>The runs above update as you type. Your next morning at the desk uses the new values too.</p>
+      <form id="assume" aria-label="Assumptions"></form>
+    </details>
   </div>
 </section>
 </main>
 
 <footer>
-  <p>Concept piece I made on my own with Plena Health in mind. Not affiliated with them. Every patient, clinic and phone number is made up.</p>
+  <p>Concept piece I made on my own with Plena Health in mind. Not affiliated with them. Every patient, clinic and phone number is made up. By Gabriel Neves.</p>
   <p><a href="../index.html">All projects</a> <a href="https://github.com/bielsinho1/interactive-demos/tree/main/plena">Source code</a> <a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a></p>
 </footer>
-<noscript><p class="noscript">This page needs JavaScript to hand you the faxes.</p></noscript>
 <script type="module" src="app.js"></script>
 </body>
 </html>

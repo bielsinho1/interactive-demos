@@ -17,7 +17,7 @@ const S = {
   saved: null, draft: null,   // records: last recorded version, and what is on screen
   traces: null, savedTraces: null,
   before: null, now: null,    // evaluations: struck-through values come from `before`
-  follow: 'L2', chain: [], broken: 0, tampered: null, sig: null, rawNow: null, digest: null,
+  follow: 'L2', chain: [], broken: 0, tampered: null, sig: null, digest: null,
   zoom: false, moved: null, slipAfter: 'k-peaks', reason: '',
 };
 const pending = () => M.diff(S.saved, S.draft);
@@ -58,9 +58,9 @@ function drawSheet() {
   ver.setAttribute('aria-pressed', S.follow !== 'S1');
   const r = S.now.rules;
   $('basis').textContent = S.now.accepted
-    ? `${cap(words[r.total.pass])} of six controls are within 15%, at least one at each level. ${cap(words[r.cals.pass])} of eight calibrators hold their limits. That meets ICH M10, 3.3.2.`
-    : `${cap(list(reasons(S.now)))}. Under ICH M10, 3.3.2, the run should be rejected and every study sample in it prepared and analysed again.`;
-  $('qc').innerHTML = `<table><caption>Quality controls, deviation from the prepared amount</caption>` + [['low', 'L'], ['mid', 'M'], ['high', 'H']].map(([lv, k]) => {
+    ? `${cap(words[r.total.pass])} of six controls are within 15%, at least one at each level. ${cap(words[r.cals.pass])} of eight calibrators hold their limits. That meets ICH M10, the international guideline for these tests (3.3.2).`
+    : `${cap(list(reasons(S.now)))}. Under ICH M10, 3.3.2, the run should be rejected and every study sample in it prepared and analyzed again.`;
+  $('qc').innerHTML = `<table><caption>Quality controls (QCs), the samples of known strength: how far each read from its prepared strength. Up to 15% either way is allowed.</caption>` + [['low', 'L'], ['mid', 'M'], ['high', 'H']].map(([lv, k]) => {
     const q = [1, 2].map((i) => S.now.qcRows.find((z) => z.id === k + i));
     return `<tr><td>${{ low: 'Low', mid: 'Medium', high: 'High' }[lv]}, ${q[0].nominal} ng/mL</td>${q.map((z) => `<td class="${z.ok ? '' : 'bad'}">${z.bias === null ? 'none' : (z.bias >= 0.05 ? '+' : '') + n1(z.bias) + '%'}${z.ok ? '' : '<span class="sr"> out</span>'}</td>`).join('')}<td class="dev">${devStrip(q.map((z) => z.bias).filter((v) => v !== null), 15)}</td></tr>`;
   }).join('') + '</table>';
@@ -77,9 +77,9 @@ function drawSignature() {
   $('sign').hidden = !!g;
   $('sign').style.display = g ? 'none' : '';
   if (!g) { el.textContent = ''; return; }
-  const holds = g.digest === S.digest && !pending().length;
+  const waiting = S.digest === null, holds = !pending().length && (waiting || g.digest === S.digest);
   el.innerHTML = `${holds ? '' : '<s>'}Signed by ${esc(g.name)}, ${esc(stamp(g.at))}. Meaning: ${esc(g.meaning.toLowerCase())}.${holds ? '' : '</s>'} ` +
-    (holds ? `Linked to version <span class="hash">${g.digest.slice(0, 12)}</span>.`
+    (holds ? waiting ? 'Checking it against the record.' : `Linked to version <span class="hash">${g.digest.slice(0, 12)}</span>.`
       : '<span class="bad">The record has changed since, so this signature no longer covers it.</span>') +
     ' <button type="button" id="unsign">Clear the signature</button>';
   $('unsign').onclick = () => { S.sig = null; drawSignature(); $('sign-name').focus(); };
@@ -99,13 +99,15 @@ function drawRows() {
   // 1. what the report rests on
   if (id === 'S1') {
     top.querySelector('.what').textContent = 'Reported result';
+    top.querySelector('.gloss').textContent = 'The number in the report, before rounding';
     setVal('k-top', `${fix((e) => (e.sample.conc === null ? 'no value' : n2(e.sample.conc) + ' ng/mL'))}, reported to one decimal`);
     top.querySelector('.open').innerHTML = `<p>A study sample takes no part in the acceptance rules. Its number can move and the run stays accepted, or the run can fail while its number stays put. To see the second case, follow <button type="button" data-follow="L2">${verdict(ev)}</button>.</p>`;
   } else {
     top.querySelector('.what').textContent = 'Verdict';
+    top.querySelector('.gloss').textContent = 'Whether enough control samples read close to their known strength';
     setVal('k-top', `${fix((e) => `${e.rules.total.pass} of 6`)} QCs within 15%` + (ev.rules.levels.ok ? ', at least one at every level' : `, <span class="bad">${ev.rules.levels.failing.map((l) => `no ${l} QC`).join(', ')}</span>`));
     const r = ev.rules, mark = (o) => (o.ok ? 'Met.' : '<strong class="bad">Not met.</strong>');
-    top.querySelector('.open').innerHTML = `<table><caption>Six quality controls. The ticks mark 15% low and 15% high.</caption>
+    top.querySelector('.open').innerHTML = `<table><caption>Six quality controls, each allowed 15% either way.</caption>
       <tr><th scope="col">Follow</th><th scope="col">Nominal</th><th scope="col">Found</th><th scope="col">Deviation</th><th scope="col"><span class="sr">Plot</span></th></tr>
       ${[...ev.qcRows].sort((a, b) => a.nominal - b.nominal).map((q) => `<tr><td><button type="button" data-follow="${q.id}" ${q.id === id ? 'aria-current="true" style="font-weight:600"' : ''}>${q.name}</button></td><td>${q.nominal}</td><td>${q.conc === null ? 'none' : n2(q.conc)}</td><td class="${q.ok ? '' : 'bad'}">${q.bias === null ? 'none' : dev(q.bias) + (q.ok ? '' : ', out')}</td><td class="dev">${q.bias === null ? '' : devStrip(q.bias, 15)}</td></tr>`).join('')}</table>
       <ul class="rules"><li>At least two thirds of all QCs within 15%: ${r.total.pass} of ${r.total.total}. ${mark(r.total)}</li>
@@ -227,7 +229,7 @@ let sweepKey = '', sweepOut = [];
 function drawChart() {
   if (!chart.svg) buildChart();
   const W = Math.max(280, $('chart').clientWidth), phone = W < 480;
-  const Ha = phone ? 196 : Math.max(180, Math.min(300, innerHeight - 610)), Hs = phone ? 62 : 58;
+  const Ha = phone ? 196 : Math.max(160, Math.min(300, innerHeight - 700)), Hs = phone ? 62 : 58;
   const T = 22, gapY = 40, yA = T + Ha, yS = yA + gapY + Hs, H = yS + 44;
   const L = 2, R = W - 2, x = (t) => L + ((t - 1.8) / 0.8) * (R - L);
   chart.t = (px) => 1.8 + ((px - L) / (R - L)) * 0.8;
@@ -253,8 +255,8 @@ function drawChart() {
     p.base.setAttribute('d', `M${x(lim[0])} ${Y(area.b0)}L${x(lim[1])} ${Y(area.b1)}`);
     p.axis.setAttribute('d', `M${L} ${y0}H${R}`);
     const txt = (e, X, Yy, s) => { e.setAttribute('x', X); e.setAttribute('y', Yy); e.textContent = s; };
-    txt(p.name, L, y0 - h + (ch === 'a' ? 2 : 6), ch === 'a' ? (phone ? 'Analyte' : 'Analyte, counts') : phone ? 'Int. std' : 'Internal standard, counts');
-    txt(p.scale, L, y0 - h + (ch === 'a' ? 19 : 22), (ch === 'a' && S.zoom ? 'top ' : 'peak ') + n0(ch === 'a' && S.zoom ? topOf : peak));
+    txt(p.name, L, y0 - h + (ch === 'a' ? 2 : 6), ch === 'a' ? (phone ? 'The drug' : 'The drug (analyte), counts') : phone ? 'Marker' : 'Internal standard, counts');
+    txt(p.scale, L, y0 - h + (ch === 'a' ? 19 : 22), (W < 330 ? '' : ch === 'a' && S.zoom ? 'top ' : 'peak ') + n0(ch === 'a' && S.zoom ? topOf : peak));
     let ap = i0; for (let i = i0; i <= i1; i++) if (y[i] > y[ap]) ap = i;
     const real = peak > floor + 600;
     txt(p.rt, x(M.TIMES[ap]), y0 - h + (ch === 'a' ? 2 : 6), real && !(phone && ch === 's') ? M.TIMES[ap].toFixed(2) : '');
@@ -279,7 +281,7 @@ function drawChart() {
   put('a', yA, Ha); put('s', yS - 0, Hs);
   chart.foot = { x: x(M.limitsOf(S.draft, id, 'a')[1]), y: yA };
   // where, along the time axis, would the limit being moved change the verdict?
-  const mv = S.moved && S.moved.id === id && S.moved.ch === 'a' ? S.moved : null;
+  const mv = S.moved && S.moved.id === id ? (S.moved.ch === 'a' ? S.moved : null) : { ch: 'a', side: 1, id };
   chart.sweep.innerHTML = '';
   chart.flip = null;
   if (mv) {
@@ -293,7 +295,9 @@ function drawChart() {
       let runs = [], cur = null;
       for (const o of sweepOut) { if (cur && cur.ok === o.ok) cur.b = o.t; else runs.push(cur = { ok: o.ok, a: o.t, b: o.t }); }
       const yy = T + 1;
-      chart.sweep.innerHTML = runs.map((r) => (r.ok ? '' : `<rect class="verdict-bad" x="${x(r.a) - w / 2}" y="${yy + 18}" width="${x(r.b) - x(r.a) + w}" height="7"/>`)).join('') ;
+      chart.sweep.innerHTML = runs.map((r) => (r.ok ? '' : `<rect class="verdict-bad" x="${x(r.a) - w / 2}" y="${yy + 18}" width="${x(r.b) - x(r.a) + w}" height="7"/>`)).join('');
+      const wide = runs.filter((r) => !r.ok).sort((p, q) => q.b - q.a - (p.b - p.a))[0], mid = Math.max(44, Math.min(W - 44, (x(wide.a) + x(wide.b)) / 2));
+      chart.sweep.innerHTML += `<text class="plain bandname" x="${mid}" y="${yy + 40}" text-anchor="middle">run rejected</text>`;
       chart.flip = { side: mv.side, bad: runs.filter((r) => !r.ok) };
     } else chart.flip = { side: mv.side, none: true };
   }
@@ -314,14 +318,16 @@ function drawResult() {
     else out.push(`${meta.name}${me.bias === null ? '.' : ` reads ${dev(me.bias)}.`} The run is ${verdict(b)}.`);
   } else {
     if (meta.nominal && me.bias !== null && Math.abs(a.inj[id].bias - me.bias) > 0.049) out.push(`${meta.name} went from ${dev(a.inj[id].bias)} to ${dev(me.bias)}.`);
+    const w0 = M.limitsOf(S.saved, id, 'a'), w1 = M.limitsOf(S.draft, id, 'a');
+    if (w1[0] <= w0[0] && w1[1] >= w0[1] && w1[1] - w1[0] > w0[1] - w0[0] && me.a.area < a.inj[id].a.area && S.traces === S.savedTraces) out.push('The cut got wider and the area got smaller, because the baseline is drawn from limit to limit and ending on higher ground tilts it up.');
     if (a.accepted !== b.accepted) out.push(b.accepted ? `<strong>The run is now accepted</strong>, with ${words[b.rules.total.pass]} of six QCs within 15%.${meta.kind === 'qc' && !M.within(me.bias, 15) ? ` This one is still out. The other ${{ low: 'low', mid: 'medium', high: 'high' }[meta.level]} QC now reads ${dev(b.qcRows.find((q) => q.level === meta.level && q.id !== id).bias)} and carries the level.` : ''}` : `${cap(list(reasons(b)))}, so <strong class="bad">the run is now rejected.</strong>`);
     else out.push(`The run is still ${verdict(b)}.`);
-    if (a.sample.conc === b.sample.conc) out.push(`The reported ${reported(b)} is identical to the last digit. Nothing in the number itself would tell a reader.`);
+    if (a.sample.conc === b.sample.conc) out.push(`The reported ${reported(b)} is identical to the last digit${a.accepted !== b.accepted ? ', so nothing in the number would tell a reader' : ''}.`);
     else if (a.sample.conc !== null && b.sample.conc !== null) out.push(`The reported concentration went from ${n2(a.sample.conc)} to ${n2(b.sample.conc)} ng/mL.`);
     if (chart.flip) {
       const side = chart.flip.side ? 'right' : 'left';
       if (chart.flip.none) out.push(`No position of the ${side} limit would change the verdict.`);
-      else out.push(`The red band marks where the ${side} limit gets the run rejected.`);
+      else out.push(`With the ${side} limit anywhere under the red band, the run is rejected.`);
     }
   }
   const el = $('result'), html = out.join(' ');
@@ -340,29 +346,37 @@ function drawRaw() {
     (v <= 20 ? 'M10 3.2.6 sets 20% as the most a blank should show in validation.' : '<strong class="bad">That is above the 20% M10 3.2.6 sets for validation.</strong> In a study run M10 asks for the effect to be assessed, then reduced or justified (3.3.1). It does not reject the run by itself, so neither does this page.') +
     ` QC low 2 follows QC high 2, so it picks up residue too, and now reads ${S.now.inj.L2.bias === null ? 'no value' : dev(S.now.inj.L2.bias)}. <button type="button" data-follow="B2">Look at the blank</button>`;
 }
+const known = new WeakMap(); // raw traces already hashed, so putting a change back shows its hash at once
 let hashTimer = 0, url = null, hashJob = 0;
 function rehash() {
   clearTimeout(hashTimer);
+  hashJob++; // whatever is still being hashed is already out of date
+  if (known.has(S.traces)) { showHash(known.get(S.traces)); return; }
   hashTimer = setTimeout(async () => {
-    const job = ++hashJob, text = M.rawFile(S.traces);
-    if (url) URL.revokeObjectURL(url);
-    url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-    $('raw-dl').href = url;
+    const job = hashJob, traces = S.traces;
     if (!M.canHash()) {
       $('raw-hash').textContent = 'This browser only computes hashes on https or localhost, so none are shown here.';
       $('raw-dl-note').textContent = '';
       return;
     }
-    const h = await M.sha256(text);
-    if (job !== hashJob) return;
-    S.rawNow = h;
-    $('raw-hash').innerHTML = h === rawAtStart
-      ? `SHA-256 <span class="hash">${h}</span>. Same as at acquisition.`
-      : `SHA-256 <s class="hash">${rawAtStart}</s> <span class="hash bad">${h}</span>. <strong class="bad">This is no longer the file that was acquired.</strong>`;
-    $('raw-dl-note').textContent = 'and compute its SHA-256 yourself. It will match the line above.';
-    placeLine();
+    const h = await M.sha256(M.rawFile(traces));
+    known.set(traces, h);
+    if (job === hashJob) showHash(h);
   }, 120);
 }
+function showHash(h) {
+  $('raw-hash').innerHTML = h === rawAtStart
+    ? `SHA-256 <span class="hash">${h}</span>. Same as at acquisition.`
+    : `SHA-256 <s class="hash">${rawAtStart}</s> <span class="hash bad">${h}</span>. <strong class="bad">This is no longer the file that was acquired.</strong>`;
+  $('raw-dl-note').textContent = 'and compute its SHA-256 yourself. It will match the line above.';
+  placeLine();
+}
+// The file is built when asked for, so it is always the one on screen.
+$('raw-dl').addEventListener('click', () => {
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(new Blob([M.rawFile(S.traces)], { type: 'text/csv' }));
+  $('raw-dl').href = url;
+});
 
 /* ---------- slip: reason for the change ---------- */
 const slip = document.createElement('form');
@@ -378,13 +392,21 @@ function drawSlip() {
     return `<li>${esc(e.field)}: ` + (long ? `<span class="long">old and new limits will be listed in full</span>` : `<s>${esc(e.old)}</s><span class="new">${esc(e.new)}</span>`) + '</li>';
   }).join('');
 }
+let recording = false;
 slip.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (recording) return;
   const input = slip.querySelector('input'), reason = input.value.trim();
   if (!reason) { slip.querySelector('.hintline').textContent = 'The trail will not take a change without a reason.'; input.focus(); return; }
-  const raw = M.canHash() ? await M.sha256(M.rawFile(S.traces)) : 'not computed';
-  for (const c of pending()) S.chain = await M.append(S.chain, { at: new Date().toISOString(), who: 'You, in this browser', field: c.field, old: c.old, new: c.new, reason, raw });
-  S.saved = M.cloneRecord(S.draft); S.savedTraces = S.traces;
+  recording = true;
+  const changes = pending(), record = M.cloneRecord(S.draft), traces = S.traces;
+  let chain = S.chain;
+  const raw = M.canHash() ? await M.sha256(M.rawFile(traces)) : 'not computed';
+  if (M.canHash()) known.set(traces, raw);
+  for (const c of changes) chain = await M.append(chain, { at: new Date().toISOString(), who: 'You, in this browser', field: c.field, old: c.old, new: c.new, reason, raw });
+  S.chain = chain; S.saved = record; S.savedTraces = traces;
+  recording = false;
+  seal();
   input.value = '';
   slip.remove();
   await verify();
@@ -392,6 +414,7 @@ slip.addEventListener('submit', async (e) => {
   document.querySelector('#trail-note a')?.focus({ preventScroll: true });
 });
 slip.querySelector('.undo').addEventListener('click', () => {
+  if (recording) return;
   S.draft = M.cloneRecord(S.saved); S.traces = S.savedTraces; S.before = null; S.moved = null;
   refresh(true);
   $('follow').focus({ preventScroll: true });
@@ -420,21 +443,28 @@ function drawTrail() {
   t.textContent = S.tampered ? 'Undo the secret edit' : 'Rewrite the reason in entry 2 in secret';
 }
 $('tamper').addEventListener('click', async () => {
+  if (recording) return;
   const c = S.chain.map((e) => ({ ...e }));
   if (S.tampered) { c[1].reason = S.tampered; S.tampered = null; } else { S.tampered = c[1].reason; c[1].reason = 'Routine correction'; }
   S.chain = c;
-  await verify(); drawTrail(); await seal(); drawSheet(); placeLine();
+  const sealed = seal();
+  await verify(); drawTrail(); await sealed; drawSheet(); placeLine();
 });
 
 /* ---------- signing: 11.50 name, time, meaning; 11.70 link to the record ---------- */
-async function seal() {
-  S.digest = M.canHash() ? await M.sha256(JSON.stringify([reported(S.now), verdict(S.now), S.saved, S.chain, S.rawNow || rawAtStart])) : null;
+// Called only when the recorded state changes (a recorded change, a tampered entry, a restart).
+// Trying things out, or putting them back, leaves the recorded state and therefore the digest alone.
+const compute = M.latest((...a) => M.recordDigest(...a), (d) => { S.digest = d; drawSignature(); });
+function seal() {
+  S.digest = null;
+  return M.canHash() ? compute(M.cloneRecord(S.saved), S.savedTraces, S.chain) : Promise.resolve();
 }
 $('sign').addEventListener('submit', async (e) => {
   e.preventDefault();
   const name = $('sign-name').value.trim();
   if (!name || pending().length) return;
-  await seal();
+  if (S.digest === null) await seal();
+  if (S.digest === null || pending().length) return;
   S.sig = { name, meaning: $('sign-meaning').value, at: new Date().toISOString(), digest: S.digest };
   drawSignature(); $('unsign').focus();
 });
@@ -502,7 +532,8 @@ $('spike').addEventListener('input', (e) => {
   labEdit();
 });
 $('spike-id').addEventListener('change', drawRaw);
-$('restart').addEventListener('click', async () => { await reset(); $('sheet').scrollIntoView({ block: 'nearest' }); $('go-verdict').focus({ preventScroll: true }); });
+$('restart').addEventListener('click', async () => {
+  if (recording) return; await reset(); $('sheet').scrollIntoView({ block: 'nearest' }); $('go-verdict').focus({ preventScroll: true }); });
 
 /* ---------- the drawn thread ---------- */
 function placeLine() {
@@ -542,12 +573,10 @@ new ResizeObserver(() => { if (innerWidth !== lastW) { lastW = innerWidth; drawC
 document.fonts?.ready.then(later);
 
 /* ---------- main loop: only on input ---------- */
-let sealJob = 0;
 function refresh(rawChanged = false) {
   S.now = M.evaluate(S.traces, S.draft);
   drawSheet(); drawRows(); drawChart(); drawResult(); drawRaw(); drawSlip(); drawTrail(); placeLine();
   if (rawChanged) rehash();
-  if (!pending().length) { const j = ++sealJob; seal().then(() => { if (j === sealJob) { drawSignature(); } }); }
 }
 async function reset() {
   S.saved = M.cloneRecord(firstRecord); S.draft = M.cloneRecord(firstRecord);
@@ -556,6 +585,7 @@ async function reset() {
   $('magnify').setAttribute('aria-pressed', false); $('follow').value = 'L2'; $('spike-id').value = 'L2';
   slip.querySelector('input').value = ''; slip.querySelector('.hintline').textContent = ''; $('sign-name').value = '';
   $('simulated').textContent = ''; $('simulate').disabled = false; $('simulate').textContent = 'Draw 1,000 other runs';
+  seal();
   refresh(true);
 }
 (async function start() {

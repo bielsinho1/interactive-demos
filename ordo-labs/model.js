@@ -122,7 +122,7 @@ export function rawFile(traces) {
 
 /* ---------- integration ---------- */
 export const indexAt = (t) => Math.max(0, Math.min(GRID.n - 1, Math.round((t - GRID.start) / GRID.step)));
-const around = (y, i) => { // mean of up to five points centred on i
+const around = (y, i) => { // mean of up to five points centered on i
   let s = 0, n = 0;
   for (let j = Math.max(0, i - 2); j <= Math.min(y.length - 1, i + 2); j++) { s += y[j]; n++; }
   return s / n;
@@ -290,7 +290,7 @@ export function diff(before, after) {
   return out;
 }
 
-/* ---------- hashing and the audit chain ---------- */
+/* ---------- hashing, the audit chain and what a signature covers ---------- */
 export const canHash = () => !!(globalThis.crypto && globalThis.crypto.subtle);
 export async function sha256(text) {
   const d = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -304,6 +304,24 @@ export async function append(chain, entry) {
   const e = { ...entry, n: chain.length + 1, prev: chain.length ? chain.at(-1).hash : '0'.repeat(64) };
   e.hash = canHash() ? await sha256(canonical(e)) : null;
   return [...chain, e];
+}
+/**
+ * What a signature is tied to: the recorded state only (raw file, choices, results, trail).
+ * Edits still waiting for a reason are no part of it, so putting them back restores the signed version.
+ */
+export async function recordDigest(record, traces, chain) {
+  const ev = evaluate(traces, record);
+  return sha256(JSON.stringify([record.limits, record.excluded, record.lab, ev.sample.conc, ev.accepted, chain, await sha256(rawFile(traces))]));
+}
+/** Wrap an async function so that only the latest call delivers its result. */
+export function latest(work, deliver) {
+  let job = 0;
+  return async (...args) => {
+    const mine = ++job, out = await work(...args);
+    if (mine !== job) return false;
+    deliver(out);
+    return true;
+  };
 }
 /** Recompute every hash. Returns the number of the first entry that does not check out, or 0. */
 export async function firstBroken(chain) {

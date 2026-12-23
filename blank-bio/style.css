@@ -15,6 +15,8 @@ body { margin: 0; background: var(--sky); color: var(--ink); font: 400 17px/1.5 
 h1, h2, .say, .acts, .verdict { font-family: Bricolage, Verdana, sans-serif; }
 a { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--sun); }
+html:not(.js) main { display: none; }
+noscript img { display: block; width: 100%; max-width: 900px; height: auto; margin: 0 0 32px; }
 [hidden] { display: none !important; }
 
 .top, main { max-width: 1560px; margin: 0 auto; padding: 0 var(--gut); }
@@ -52,6 +54,8 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(40px, 5.6vw, 92px); line-heig
 .plot text { font: 400 14px Bricolage, sans-serif; fill: var(--ink); }
 .plot text.strong { font: 700 17px Bricolage, sans-serif; }
 .trials { cursor: pointer; }
+.handle:focus-visible { outline: none; box-shadow: none; }
+.handle:focus-visible circle:last-child { stroke-width: 6; r: 13px; }
 .handle { cursor: grab; touch-action: none; }
 .handle:active { cursor: grabbing; }
 
@@ -93,11 +97,11 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 19px; background: var(
 .notes p, .notes ul { margin: 0 0 12px; }
 .notes ul { padding: 0; list-style: none; }
 .notes li { margin-bottom: 12px; }
-.notes a { color: #fff; }
+.notes a { color: #fff; padding: 4px 0; }
 .notes :focus-visible, footer :focus-visible { outline-color: var(--sun); box-shadow: none; }
 footer { background: var(--ink); color: #dceaf8; padding: 0 max(var(--gut), calc((100% - 1560px) / 2 + var(--gut))) 40px; font-size: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 40px; }
 footer p { margin: 0; padding-top: 18px; }
-.links a { color: #fff; margin-right: 22px; display: inline-block; }
+.links a { color: #fff; margin-right: 22px; display: inline-block; padding: 4px 0; }
 
 @media (max-width: 960px) {
   .lead { max-width: 60ch; }
@@ -139,4 +143,10 @@ footer p { margin: 0; padding-top: 18px; }
   .key { order: 3; }
   .ctl { order: 4; flex: none; margin-top: 18px; }
   .after { order: 5; }
+}
+@media (max-width: 720px) { .labels .total b { font-size: 18px; } }
+@media (max-width: 359px) {
+  h1 { font-size: 35px; }
+  .wall { height: 94px; }
+  .labels .total b { font-size: 16px; }
 }

@@ -23,12 +23,12 @@ export const DEFAULTS = {
   missUrgent: 0.15, // a person reads past an urgent line
   missOther: 0.05,  // a person reads past anything else
   // process changes
-  formFix: 0.8,     // share of gaps the required fields prevent
+  formFix: 0.8,     // share of gaps the online form prevents (blank fields, smudges, lost pages)
   boxTick: 0.7,     // share of urgent faxes where the sender ticks the box
   boxFalse: 0.1,    // share of routine faxes ticked anyway
   boxSort: 2,       // sort the ticked ones to the top, once
-  readerErr: 0.1,   // each judgement the machine gets wrong, misses and false alarms alike
-  readerRead: 1,    // glance at a fax the machine has summarised
+  readerErr: 0.1,   // each judgment the machine gets wrong, misses and false alarms alike
+  readerRead: 1,    // glance at a fax the machine has summarized
   readerType: 1,    // check what the machine typed
   readerCatch: 0.3, // a glancing person catches what the machine missed
 };
@@ -148,7 +148,7 @@ function end(s) {
 }
 
 function done(s, f, status) { f.status = status; f.resolvedAt = s.t; }
-function err(s, f, type) { s.mistakes.push({ id: f.id, type, t: s.t }); }
+function err(s, f, type) { s.mistakes.push({ id: f.id, type, t: s.t, by: s.by }); }
 function wait(s, f, why, at) { f.status = why; s.pending.push({ id: f.id, why, at }); }
 
 // The earlier fax a search by patient name would turn up.
@@ -170,6 +170,7 @@ export function act(s, action, by = 'you') {
   const t0 = s.t;
   let result = 'done';
   f.tries += 1;
+  s.by = by;
 
   if (action === 'book') {
     const bounce = !!f.missing;
@@ -317,6 +318,8 @@ export function randomPile(seed, n = 14, mix = { incomplete: 0.36, urgent: 0.2, 
   }
   return out;
 }
+
+export const calledBy = (s, id) => s.log.find((l) => l.id === id)?.by ?? null;
 
 export function emptyTally() {
   return { runs: 0, kinds: { read: 0, type: 0, slot: 0, chase: 0, pass: 0, idle: 0 }, work: [], open: [], urgent: [], calls: 0, returns: 0 };

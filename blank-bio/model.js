@@ -132,7 +132,7 @@ export function bill({ prev, sens, spec, kappa, price, delta = DELTA }) {
   const costAll = all;
   const costTest = enrolled + tested * price;
   return {
-    door, all, enrolled, tested, costAll, costTest,
+    price, door, all, enrolled, tested, costAll, costTest,
     breakEven: door.positive * (rawAll / rawIn - 1),
     margin: costAll - costTest,
     missed: tested * door.falseNeg,
@@ -140,8 +140,9 @@ export function bill({ prev, sens, spec, kappa, price, delta = DELTA }) {
   };
 }
 
-/** "test" | "skip" | "close" (within 5% of each other). */
+/** "test" | "skip" | "close": within 5% of each other, or rounding to whole patients tips it against the break-even price. */
 export function verdict(b) {
+  if (b.margin > 0 !== b.price < b.breakEven) return 'close';
   if (Math.abs(b.margin) <= 0.05 * Math.max(b.costAll, b.costTest)) return 'close';
   return b.margin > 0 ? 'test' : 'skip';
 }
@@ -178,7 +179,7 @@ export function runTrial(seed, { seats, prev, sens, spec, kappa, delta = DELTA }
     const enters = !useTest || (responder ? p.test < sens : p.test < 1 - spec);
     let arm = -1, y = 0;
     if (enters) {
-      // randomised in pairs: a coin for the first of each pair, the other arm for the second
+      // randomized in pairs: a coin for the first of each pair, the other arm for the second
       arm = filled % 2 === 0 ? (blockArm = p.coin < 0.5 ? 0 : 1) : 1 - blockArm;
       y = noise(p) + (arm === 1 ? delta * (responder ? 1 : kappa) : 0);
       n[arm]++; sum[arm] += y; sq[arm] += y * y;

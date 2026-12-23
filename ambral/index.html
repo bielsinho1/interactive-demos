@@ -4,8 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Which of these customers are about to leave?</title>
-<meta name="description" content="Sixty simulated customer accounts, eight phone calls. Pick who to call, then see how you did against chance, a simple usage rule and a fitted score.">
+<title>Six of these 60 customers are about to leave</title>
+<meta name="description" content="Sixty simulated customers, eight phone calls. Pick who to call, then see how you did against chance, a simple rule and a statistical score.">
+<meta property="og:title" content="Six of these 60 customers are about to leave">
+<meta property="og:description" content="Sixty simulated customers, eight phone calls. Pick who to call, then see how you did against chance, a simple rule and a statistical score.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bielsinho1.github.io/interactive-demos/ambral/">
+<meta property="og:image" content="https://bielsinho1.github.io/interactive-demos/home/img/og-ambral.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('js')</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23212c50'/%3E%3Cpath d='M9 13l4 2 4-1 5 6' fill='none' stroke='%23e6e9f2' stroke-width='2.4'/%3E%3Cpath d='M16 4C7 4 3 10 4 17s8 11 14 10 11-6 10-13S22 5 13 6' fill='none' stroke='%23ff9e6b' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -18,12 +27,14 @@
     <header class="top">
       <div class="lead">
         <h1 id="title" tabindex="-1">Six of these 60 customers are about to leave</h1>
+        <noscript><p>The customers are simulated in your browser, so picking who to call needs JavaScript. This is how the page looks with it on.</p><img src="../home/img/ambral.webp" alt="A dark blue wall of 60 small drawings, one per customer, with a few circled in orange pencil."></noscript>
         <p id="intro">Mark the ones you would call this week. You have time for eight calls.</p>
-        <div id="tally" hidden></div>
+        <div class="result"><div id="tally" hidden></div>
+        <p id="who" class="note" hidden>The usage rule calls whoever's usage fell the most. The combined score is a formula that weighs usage, tickets and reply time together, and it learned the weights from other simulated customers. <span id="odds"></span></p></div>
         <p class="wallmeta">
           <span id="wallno"></span>
           <label><select id="leaving" aria-label="How many of the 60 will leave"><option>3</option><option selected>6</option><option>12</option></select> leaving</label>
-          <button type="button" class="text" id="new">New wall</button>
+          <button type="button" class="text" id="new">New set</button>
           <button type="button" class="text" id="copy">Copy link</button>
         </p>
       </div>
@@ -38,6 +49,7 @@
         <p id="dstory"></p>
       </aside>
     </header>
+    <p class="key"><i>Each drawing covers the last 26 weeks.</i> <span><svg viewBox="0 0 34 16" aria-hidden="true"><path class="usage" d="M1 6L7 4L13 8L19 5L26 10L33 12"/></svg>line: weekly users</span> <span><svg viewBox="0 0 34 16" aria-hidden="true"><path class="tickets" d="M4 6h0M12 6h0M12 11h0M20 6h0M30 6h0"/></svg>dots: support tickets</span> <span><svg viewBox="0 0 34 16" aria-hidden="true"><path class="reply" d="M3 2v4M8 2v5M13 2v4M18 2v7M23 2v9M28 2v12"/></svg>bars: days to reply</span></p>
 
     <div class="wallwrap">
       <div class="wall" id="wall" role="group" aria-label="Customer accounts" aria-describedby="keys"></div>
@@ -45,7 +57,6 @@
       <div id="knob" aria-hidden="true" hidden></div>
     </div>
     <p id="keys" class="keys">On a keyboard, arrow keys move between accounts and Enter marks one. Each drawing is scaled to that customer's own normal, so compare shapes, and use the larger drawing for the numbers.</p>
-    <noscript><p>The accounts are simulated in your browser, so this page needs JavaScript.</p></noscript>
 
     <section class="pay" id="pay" hidden aria-labelledby="payhead">
       <h2 id="payhead"></h2>
@@ -54,11 +65,11 @@
           <p class="assume">Say a call keeps <span class="in"><input id="save" type="text" inputmode="decimal" value="20" size="3" aria-label="Percent of leavers a call keeps">%</span> of the leavers it reaches, a customer is worth <span class="in">$<input id="worth" type="text" inputmode="decimal" value="6000" size="5" aria-label="Dollars a kept customer is worth"></span> a year, and a call costs <span class="in">$<input id="cost" type="text" inputmode="decimal" value="200" size="4" aria-label="Dollars one call costs"></span> in time and in whatever you offer them.</p>
           <p id="paytext"></p>
           <p id="worthit"></p>
-          <p class="note">All three numbers are my placeholders. The save rate matters most and is the hardest to know, because it takes a test where some at-risk customers are left alone.</p>
+          <p class="note">All three numbers are my placeholders. The percentage kept matters most and is the hardest to know, because it takes a test where some at-risk customers are left alone.</p>
         </div>
         <figure>
           <svg id="curve" role="img"></svg>
-          <figcaption>Gain or loss by number of calls, averaged over 2,000 other walls. Drag across it to move the line.</figcaption>
+          <figcaption>Gain or loss by number of calls, averaged over 2,000 other sets of 60. Drag across it to move the line.</figcaption>
         </figure>
       </div>
     </section>
@@ -72,7 +83,7 @@
   </section>
 
   <section class="many" id="many" hidden aria-labelledby="manyhead">
-    <h2 id="manyhead">One wall is a small sample, so here are 2,000 more</h2>
+    <h2 id="manyhead">One set of 60 is a small sample, so here are 2,000 more</h2>
     <p id="manytext"></p>
     <div id="hist"></div>
     <h3>The same score when fewer or more are leaving</h3>
@@ -83,16 +94,16 @@
   <section class="notes">
     <h2>What is under this</h2>
     <div class="cols">
-      <p>These customers are simulated. Each one gets a hidden story: steady, new and settling down after a busy start, in a seasonal dip, slowly losing interest, or about to be lost for an outside reason that never shows in the data. In the long run one in ten leaves, and four in ten of those give no warning. I chose those shares. They set how well anyone can do here, so do not read them as a benchmark.</p>
-      <p>The usage rule ranks customers by how far the last four weeks fell below their earlier average. The score is a logistic regression on usage, tickets and reply time. It is fitted in your browser on 8,000 separate simulated customers and never sees the wall in front of you.</p>
-      <p>Real data would be harder. Here the training customers behave exactly like the ones on the wall. A real team has far fewer past departures to learn from, hears about them months late, and changes the pattern each time it calls someone. Contract size, a contact changing jobs and what people say in meetings are all missing.</p>
+      <p>These customers are simulated. Each one gets a hidden story: steady, new and settling down after a busy start, in a seasonal dip, slowly losing interest, or about to be lost for an outside reason that never shows in the data. In the long run one in ten leaves, and four in ten of those go for such an outside reason. I chose those shares. They set how well anyone can do here, so do not read them as a benchmark.</p>
+      <p>The usage rule ranks customers by how far the last four weeks fell below their earlier average. The combined score is a logistic regression, a standard formula that turns several signals into one probability. Your browser works out its weights from 8,000 separate simulated customers, and it never learns from the 60 in front of you.</p>
+      <p>Real data would be harder. Here the training customers behave exactly like the 60 above. A real team has far fewer past departures to learn from, hears about them months late, and changes the pattern each time it calls someone. Contract size, a contact changing jobs and what people say in meetings are all missing.</p>
       <p>I also assume a call helps every leaver equally. <a href="https://doi.org/10.1509/jmr.16.0163">Eva Ascarza's field experiments (2018)</a> found that the customers at highest risk are not necessarily the best ones to contact, and that it works better to target those who respond to being contacted. A ranking by risk alone cannot tell you that.</p>
     </div>
   </section>
 </main>
 <footer>
-  <p>Concept piece I made on my own with Ambral in mind. Not affiliated with them.</p>
-  <p><a href="../index.html">All projects</a> <a href="https://github.com/bielsinho1/interactive-demos/tree/main/ambral">Source</a> <a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a></p>
+  <p>Concept piece I made on my own with Ambral in mind. Not affiliated with them.<br>By Gabriel Neves</p>
+  <p class="links"><a href="../index.html">All projects</a> <a href="https://github.com/bielsinho1/interactive-demos/tree/main/ambral">Source code</a> <a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a></p>
 </footer>
 </body>
 </html>

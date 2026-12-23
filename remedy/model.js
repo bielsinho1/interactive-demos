@@ -204,11 +204,11 @@ export function createStudy(cfg, moves, seed) {
       });
       day++;
     },
-    result() { return acc.map(summarise); },
+    result() { return acc.map(summarize); },
   };
 }
 
-function summarise(a) {
+function summarize(a) {
   const mean = {};
   const p90 = {};
   const n = {};

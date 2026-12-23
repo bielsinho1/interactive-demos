@@ -6,7 +6,6 @@ const CALLS = 8;
 const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const word = (n) => WORDS[n] ?? String(n);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const people = (n) => `${n} ${n === 1 ? 'customer' : 'customers'}`;
 const dollars = (v) => { const a = Math.round(Math.abs(v)); return `${v < 0 && a ? '−' : ''}$${a.toLocaleString('en-US')}`; };
 const short = (v) => { // axis labels
   const a = Math.abs(v), big = a >= 1e6;
@@ -85,7 +84,7 @@ const STORY = {
   onboarding: () => 'It was new and settling down after a busy start.',
   seasonal: () => 'The fall in usage was a seasonal dip.',
   fading: () => 'It was slowly losing interest.',
-  external: () => 'It was lost for an outside reason, and nothing here showed it.',
+  external: () => 'It was lost for an outside reason that this data cannot show.',
 };
 
 // ---- the wall ----
@@ -103,12 +102,13 @@ function build() {
     $('wall').append(b);
     return b;
   });
-  for (const id of ['tally', 'pay', 'many', 'linelab', 'lineout', 'knob']) $(id).hidden = true;
+  for (const id of ['tally', 'who', 'pay', 'many', 'linelab', 'lineout', 'knob']) $(id).hidden = true;
   $('line').replaceChildren(); $('count').hidden = $('show').hidden = $('keys').hidden = false;
   $('show').textContent = 'Show who left';
   $('title').textContent = `${cap(word(leavers))} of these 60 customers are about to leave`;
+  document.title = $('title').textContent;
   $('intro').textContent = `Mark the ones you would call this week. You have time for ${word(CALLS)} calls.`;
-  $('wallno').textContent = `Wall ${seed}`;
+  $('wallno').textContent = `Random set ${seed}`;
   $('leaving').value = leavers;
   history.replaceState(null, '', `?wall=${seed}&leaving=${leavers}`);
   cells.forEach((_, i) => label(i)); look(0); count(); $('detail').classList.remove('away');
@@ -161,7 +161,7 @@ const columns = () => getComputedStyle($('wall')).gridTemplateColumns.split(' ')
 // ---- reveal ----
 async function reveal() {
   if (revealed) return;
-  $('show').disabled = true; if (!weights) count('Fitting the score'); await weightsReady; $('show').disabled = false;
+  $('show').disabled = true; if (!weights) count('Working out the score'); await weightsReady; $('show').disabled = false;
   scoreRank = M.rankByScore(accounts, weights, leavers); ruleRank = M.rankByRule(accounts);
   scoreCurve = M.caughtCurve(accounts, scoreRank.order);
   revealed = true; used = picks.size || CALLS; line = used;
@@ -169,7 +169,7 @@ async function reveal() {
   $('wall').classList.add('revealed');
   $('wall').append(...scoreRank.order.map((i) => cells[i]));
   accounts.forEach((a, i) => { if (a.leaves) cells[i].classList.add('left'); label(i); });
-  for (const id of ['tally', 'pay', 'many', 'linelab', 'lineout', 'knob']) $(id).hidden = false;
+  for (const id of ['tally', 'who', 'pay', 'many', 'linelab', 'lineout', 'knob']) $(id).hidden = false;
   $('count').hidden = $('show').hidden = $('keys').hidden = true;
   if (narrow.matches) $('detail').classList.add('away');
   look(scoreRank.order[0]); cells.forEach((c, k) => { c.tabIndex = k === scoreRank.order[0] ? 0 : -1; });
@@ -178,8 +178,11 @@ async function reveal() {
   scrollTo({ top: 0, behavior: 'instant' });
   if (!calm.matches) cells.forEach((c, i) => {
     const now = c.getBoundingClientRect(), rank = scoreRank.order.indexOf(i);
-    c.animate([{ transform: `translate(${before[i].left - now.left}px,${before[i].top - now.top}px)` }, { transform: 'none' }],
-      { duration: 900, delay: rank * 8, easing: 'cubic-bezier(.3,.05,.15,1)', fill: 'backwards' });
+    // Everyone dims at once, then lights up in rank order as it lands, so the wall fills like a list.
+    c.animate([
+      { transform: `translate(${before[i].left - now.left}px,${before[i].top - now.top}px)`, opacity: 0.12, easing: 'cubic-bezier(.4,0,.1,1)' },
+      { transform: 'none', opacity: 0.12, offset: 0.7 }, { transform: 'none', opacity: 1 },
+    ], { duration: 360, delay: rank * 11, fill: 'backwards' });
   });
 }
 function verdict() {
@@ -187,14 +190,15 @@ function verdict() {
   const rule = M.caughtCurve(accounts, ruleRank.order)[used], sc = scoreCurve[used];
   const silent = accounts.filter((a) => a.leaves && a.state === 'external').length;
   $('title').textContent = picked ? `You caught ${word(mine)} of the ${word(leavers)} who left` : `Here are the ${word(leavers)} who left`;
-  const quiet = silent ? `${cap(word(silent))} of the ${word(leavers)} left with nothing in their history to see.` : `All ${word(leavers)} showed some sign this time.`;
+  const quiet = silent ? `${cap(word(silent))} of the ${word(leavers)} left for outside reasons that this data cannot show.` : `None of the ${word(leavers)} left for a hidden outside reason this time, though some signs are too faint to spot.`;
   const wrong = picked - mine;
-  $('intro').textContent = `${picked ? (wrong ? `${wrong < picked ? `${cap(word(wrong))} of your ${word(picked)} calls` : picked === 1 ? 'Your one call' : `All ${word(picked)} of your calls`} went to ${wrong === 1 ? 'a customer who was' : 'customers who were'} staying. ` : 'Every call reached someone who was leaving. ') : ''}${quiet} The wall is now in the score's order, riskiest first, with leavers in white.`;
+  $('intro').textContent = `${picked ? (wrong ? `${wrong < picked ? `${cap(word(wrong))} of your ${word(picked)} calls` : picked === 1 ? 'Your one call' : `All ${word(picked)} of your calls`} went to ${wrong === 1 ? 'a customer who was' : 'customers who were'} staying. ` : 'Every call reached someone who was leaving. ') : ''}${quiet} The 60 are now in the order of a combined score, riskiest first, with leavers in white.`;
   const chance = M.randomAtLeast(mine, used, leavers), oneIn = 1 / chance;
-  const odds = chance > 0.995 ? '' : chance > 0.4 ? `, ${mine} or more ${Math.round(chance * 100)}% of the time` : `, ${mine} or more 1 time in ${oneIn < 1e4 ? Math.round(oneIn).toLocaleString('en-US') : 'over 10,000'}`;
+  const odds = !mine || chance > 0.995 ? '' : chance > 0.4 ? `Random picks catch ${mine} or more ${Math.round(chance * 100)}% of the time.` : `Random picks catch ${mine} or more about 1 time in ${oneIn < 1e4 ? Math.round(oneIn).toLocaleString('en-US') : 'over 10,000'}.`;
   const luck = (used * leavers) / M.ACCOUNTS;
-  const row = (name, hits, colour) => `<span>${name}</span>${marks(hits, used, colour)}<span class="n">${hits} caught</span>`;
-  $('tally').innerHTML = `${picked ? row('You', mine, 'var(--wax)') : ''}${row('Usage rule', rule, 'var(--pale)')}${row('Fitted score', sc, 'var(--pale)')}<span>At random</span>${marks(0, used, 'var(--rule)')}<span class="n">${luck.toFixed(1)} on average<small>${picked && mine ? odds : ''}</small></span>`;
+  const row = (name, hits, colour) => `<span>${name}</span>${marks(hits, used, colour)}<span class="n">${hits} of ${leavers}</span>`;
+  $('tally').innerHTML = `${picked ? row('You', mine, 'var(--wax)') : ''}${row('Usage rule', rule, 'var(--pale)')}${row('Combined score', sc, 'var(--pale)')}<span>Random average</span>${marks(0, used, 'var(--rule)')}<span class="n">${luck.toFixed(1)} of ${leavers}</span>`;
+  $('odds').textContent = odds;
 }
 
 // ---- the alert line ----
@@ -218,7 +222,7 @@ function setLine(n) {
   $('linen').textContent = line; $('range').value = line;
   $('range').setAttribute('aria-valuetext', `Call the top ${line}. Reaches ${hit} of ${leavers} leavers.`);
   $('lineout').textContent = line
-    ? `Reaches ${hit} of the ${leavers} leavers, misses ${leavers - hit}, and spends ${line - hit} ${line - hit === 1 ? 'call' : 'calls'} on customers who were staying. ${verb(M.net(hit, line, money))} on this wall.`
+    ? `Reaches ${hit} of the ${leavers} leavers, misses ${leavers - hit}, and spends ${line - hit} ${line - hit === 1 ? 'call' : 'calls'} on customers who were staying. ${verb(M.net(hit, line, money))} in this set.`
     : `Nobody gets a call and all ${leavers} leave.`;
   drawCurve();
 }
@@ -259,17 +263,19 @@ for (const id of Object.keys(LIMITS)) {
 }
 function drawPay() {
   const d = digests[leavers], money = readMoney();
-  if (!d) { $('payhead').textContent = 'How many calls are worth making'; $('paytext').textContent = 'Trying the score on 2,000 other walls.'; $('worthit').textContent = ''; return; }
+  if (!d) { $('payhead').textContent = 'How many calls are worth making'; $('paytext').textContent = 'Trying the score on 2,000 other sets of 60.'; $('worthit').textContent = ''; return; }
   const a = M.bestLine(d.score, money), b = M.bestLine(d.rule, money), extra = a.value - b.value;
   $('payhead').textContent = !a.calls ? 'At these numbers no call pays for itself'
     : a.calls >= 45 ? 'Calls are so cheap here that you can skip the ranking and call almost everyone'
-      : `Calling pays for about the first ${people(a.calls)}. After that each call loses money on average`;
+      : a.calls === CALLS ? `You had time for ${word(CALLS)} calls, and on average that is where calling stops paying`
+        : a.calls < CALLS ? `You had time for ${word(CALLS)} calls, but on average only the first ${a.calls === 1 ? 'one pays for itself' : `${word(a.calls)} pay for themselves`}`
+          : `You had time for ${word(CALLS)} calls, and on average the first ${word(a.calls)} would pay for themselves`;
   const need = money.save * money.worth > 0 ? money.cost / (money.save * money.worth) : Infinity;
   const needs = need === Infinity ? 'A call saves nothing here, so there is nothing to earn back.'
     : need > 1 ? `Even a call to a certain leaver earns back only ${dollars(money.save * money.worth)}, less than it costs.`
       : need === 0 ? 'A free call is worth making to anyone.'
         : `To break even, a call needs at least a ${need < 0.01 ? 'less than 1' : Math.round(need * 100)}% chance that the customer is leaving.`.replace('at least a less than 1%', 'under a 1%');
-  $('paytext').textContent = `${needs}${a.calls ? ` Working down the score, the best stopping point averages ${dollars(a.value)} a wall.` : ''}`;
+  $('paytext').textContent = `${needs}${a.calls ? ` Working down the score, the best stopping point averages a gain of ${dollars(a.value)} for a set of 60.` : ''}`;
   $('worthit').textContent = !a.calls && !b.calls ? 'The score and the usage rule are worth the same here, which is nothing.'
     : extra > 1 ? `The plain usage rule averages ${b.calls ? dollars(b.value) : 'nothing'}. So the score adds ${dollars(extra)} for these 60 customers, and building and running it has to cost less than that.`
       : 'The plain usage rule does just as well, so the score adds nothing you would pay for.';
@@ -299,7 +305,7 @@ function drawCurve() {
     <path d="M${x(line)} ${T - 6}V${H - B}" stroke="var(--wax)" stroke-width="2.5"/><circle cx="${x(line)}" cy="${f1(ny)}" r="5" fill="var(--wax)" stroke="var(--ink)" stroke-width="2"/>
     <g transform="translate(${L + 8} ${H - 4})"><path d="M0 -4h22" stroke="var(--pale)" stroke-width="2.6"/><text x="28" class="strong">Score</text><path d="M78 -4h22" stroke="var(--soft)" stroke-width="2" stroke-dasharray="3 5"/><text x="106" class="strong">Usage rule</text></g>
     <text class="strong" x="${x(line) + (flip ? -10 : 10)}" y="${T + 4}" text-anchor="${flip ? 'end' : 'start'}" paint-order="stroke" stroke="var(--ink)" stroke-width="5">${line} ${line === 1 ? 'call' : 'calls'}, ${dollars(now)}</text>`;
-  svg.setAttribute('aria-label', `With ${line} calls down the score, the average wall ${verb(now).toLowerCase()}. The usage rule ${verb(r[line]).toLowerCase()}.`);
+  svg.setAttribute('aria-label', `With ${line} calls down the score, the average set ${verb(now).toLowerCase()}. The usage rule ${verb(r[line]).toLowerCase()}.`);
   chart = { L, R, W, N };
 }
 const fromChart = (e) => { if (!chart) return; const b = $('curve').getBoundingClientRect(); setLine(Math.round(((e.clientX - b.left - chart.L) / (chart.W - chart.L - chart.R)) * chart.N)); };
@@ -312,9 +318,9 @@ function drawMany() {
   $('hist').hidden = !d;
   if (!d) { $('manytext').textContent = 'Trying the score on them now.'; return; }
   const n = used, a = d.score[n], rule = d.rule[n], calls = `${n} ${n === 1 ? 'call' : 'calls'}`;
-  $('manytext').textContent = `With ${calls} each time, the score reaches ${a.toFixed(1)} leavers on average, so ${n === 1 ? `${Math.round((1 - a) * 100)}% of its calls` : `${(n - a).toFixed(1)} of its ${calls}`} go to customers who were staying. The usage rule reaches ${rule.toFixed(1)}. On ${Math.round((d.ruleWins[n] + d.ties[n]) * 100)}% of walls the rule does as well as the score or better.`;
+  $('manytext').textContent = `With ${calls} each time, the score reaches ${a.toFixed(1)} leavers on average, so ${n === 1 ? `${Math.round((1 - a) * 100)}% of its calls` : `${(n - a).toFixed(1)} of its ${calls}`} go to customers who were staying. The usage rule averages ${rule.toFixed(1)}. In ${Math.round((d.ruleWins[n] + d.ties[n]) * 100)}% of the sets the rule does as well as the score or better.`;
   const chance = Array.from({ length: leavers + 1 }, (_, k) => M.randomExactly(k, n, leavers));
-  const sets = [['At random', chance], ['Usage rule', d.ruleSpread[n]], ['Fitted score', d.scoreSpread[n]]];
+  const sets = [['At random', chance], ['Usage rule', d.ruleSpread[n]], ['Combined score', d.scoreSpread[n]]];
   const W = Math.min(980, $('many').clientWidth - 2 * parseFloat(getComputedStyle($('many')).paddingLeft)), small = W < 560;
   const L = small ? 0 : 110, bandH = small ? 96 : 84, T = 30, top = Math.max(...sets.flatMap((s) => s[1])), cw = (W - L) / (leavers + 1);
   const H = T + bandH * 3 + 44, mine = [...picks].filter((i) => accounts[i].leaves).length;
@@ -332,8 +338,8 @@ function drawMany() {
   for (let k = 0; k <= leavers; k++) out += `<text class="strong" x="${f1(L + (k + 0.5) * cw)}" y="${base + 19}" text-anchor="middle">${k}</text>`;
   out += `<text x="${W}" y="${base + 38}" text-anchor="end">leavers reached, with ${calls}</text>`;
   if (picks.size) { const x0 = L + mine * cw + 3, x1 = L + (mine + 1) * cw - 3;
-    out += `<path d="M${x0} ${base + 26}L${x0 - 1} ${T - 4}L${x1} ${T - 5}L${x1 + 1} ${base + 25}Z" fill="none" stroke="var(--wax)" stroke-width="3" stroke-linejoin="round" filter="url(#wax)"/><text class="strong" x="${mine === leavers ? x1 : x0}" text-anchor="${mine === leavers ? 'end' : 'start'}" y="${T - 12}">You, on this wall</text>`; }
-  $('hist').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img" aria-label="Share of walls by leavers reached. ${sets.map(([s, v]) => `${s}: ${v.map((p, k) => `${k} reached, ${Math.round(p * 100)}%`).join('; ')}`).join('. ')}.">${out}</svg>`;
+    out += `<path d="M${x0} ${base + 26}L${x0 - 1} ${T - 4}L${x1} ${T - 5}L${x1 + 1} ${base + 25}Z" fill="none" stroke="var(--wax)" stroke-width="3" stroke-linejoin="round" filter="url(#wax)"/><text class="strong" x="${mine === leavers ? x1 : x0}" text-anchor="${mine === leavers ? 'end' : 'start'}" y="${T - 12}">You, with this set</text>`; }
+  $('hist').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img" aria-label="Share of sets by leavers reached. ${sets.map(([s, v]) => `${s}: ${v.map((p, k) => `${k} reached, ${Math.round(p * 100)}%`).join('; ')}`).join('. ')}.">${out}</svg>`;
   const three = [3, 6, 12].filter((k) => digests[k]);
   $('basetext').textContent = 'When fewer customers are leaving, more of the calls are wasted, even though the score has not changed. The share of leavers sets that before anyone tunes a model.';
   $('base').innerHTML = `<thead><tr><th scope="col">Leaving, of 60</th><th scope="col">Reached with ${calls}</th><th scope="col">Calls to customers staying</th></tr></thead><tbody>${three.map((k) => { const s = digests[k].score[n]; return `<tr><th scope="row">${k}</th><td>${s.toFixed(1)}</td><td>${(n - s).toFixed(1)}, or ${Math.round((1 - s / n) * 100)}% of them</td></tr>`; }).join('')}</tbody>`;

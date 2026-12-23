@@ -4,8 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>When a working drug fails its trial, and when a test is worth it</title>
-<meta name="description" content="A drug that helps one patient in three can fail a trial by bad luck. Put a test at the door, set its price, and find where testing stops paying for itself.">
+<title>The drug works. The trial fails.</title>
+<meta name="description" content="A drug that helps one patient in three can fail a trial by bad luck. Put a screening test at the door, set its price, and find where testing stops paying for itself.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The drug works. The trial fails.">
+<meta property="og:description" content="A drug that helps one patient in three can fail a trial by bad luck. Put a screening test at the door, set its price, and find where testing stops paying for itself.">
+<meta property="og:url" content="https://bielsinho1.github.io/interactive-demos/blank-bio/">
+<meta property="og:image" content="https://bielsinho1.github.io/interactive-demos/home/img/og-blank-bio.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('js')</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23a9cfef'/%3E%3Ccircle cx='10' cy='10' r='4' fill='%23cf2410'/%3E%3Cpath d='M4 27v-5a6 6 0 0 1 12 0v5z' fill='%23cf2410'/%3E%3Ccircle cx='23' cy='10' r='4' fill='%23172d72'/%3E%3Cpath d='M18 16h10v11H18z' fill='%23172d72'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -13,7 +22,11 @@
 <body>
 <header class="top">
   <h1>The drug works. The&nbsp;trial&nbsp;fails.</h1>
-  <p class="lead">It helps some patients a lot and the rest not at all. A test at the door can tell them apart, and sometimes that test is not worth buying.</p>
+  <p class="lead">It helps some patients a lot and others little or not at all. A screening test before enrollment can tell them apart, and sometimes that test is not worth buying.</p>
+  <noscript>
+    <p>This piece simulates clinical trials in your browser, so it needs JavaScript to run.</p>
+    <img src="../home/img/blank-bio.webp" alt="Screenshot of the piece: patients drawn as small figures, sorted by a screening test before a clinical trial.">
+  </noscript>
 </header>
 
 <main id="piece" data-act="trial">
@@ -25,6 +38,7 @@
   </nav>
     <div class="go">
       <button type="button" class="main" id="again" data-show="trial test">Run it again</button>
+      <button type="button" class="main" id="flip" data-show="bill"></button>
       <button type="button" class="next" id="next"></button>
     </div>
   </div>
@@ -65,7 +79,7 @@
     </div>
     <div class="ctl" data-show="bill">
       <label for="price">Price of one test <output id="priceOut"></output></label>
-      <input id="price" type="range" min="0" max="100" step="1" value="33">
+      <input id="price" type="range" min="0" max="99" step="1" value="33">
       <small id="priceNote"></small>
     </div>
     <div class="ctl">
@@ -86,21 +100,21 @@
   <div>
     <h2>What this leaves out</h2>
     <p>Real trials lose patients along the way, look at results midway and use outcomes that are rarely this tidy. Here the outcome is one bell-shaped number per patient.</p>
-    <p>The bill counts enrolled patients and tests. It leaves out developing and validating the test, the wait for its results, running more sites to find people, and the biopsy or blood draw itself.</p>
+    <p>The bill counts enrolled patients and tests. It leaves out the cost of developing and validating the test, the wait for its results, running more sites to find people, and the biopsy or blood draw itself.</p>
     <p>The test here has a known accuracy. Before a trial, that accuracy is itself an estimate, often from a small study.</p>
-    <p>There are designs between the two shown. A trial can enrol everyone, test everyone, and analyse the positive group first.</p>
+    <p>There are designs between the two shown. A trial can enroll everyone, test everyone, and analyze the positive group first.</p>
   </div>
   <div>
     <h2>How the numbers are made</h2>
-    <p>Untreated outcomes vary with a standard deviation of 1. The drug adds 0.9 to a responder, enough to put the average treated responder ahead of 82% of untreated patients. That size is my assumption. Changing it from 0.3 to 1.5 moves the break-even price at the starting settings only from 1.8 to 1.9 patients, because it shrinks or grows both trials together.</p>
-    <p>Each trial draws people one at a time, randomises them in pairs and runs a two-sided Welch t-test. Success means the drug arm is better with p below 0.05. The same 400 seeds are used every time.</p>
-    <p>The bill sizes both trials for an 80% chance of success, using the normal approximation. My tests compare that formula with 4,000 simulated trials per setting; they agree within 3 points.</p>
+    <p>Outcomes are measured in standard deviations, the usual spread between untreated patients. The drug adds 0.9 to a responder, enough to put the average treated responder ahead of 82% of untreated patients. That size is my assumption, and so is the starting test price of 5% of a patient. Changing it from 0.3 to 1.5 moves the break-even price at the starting settings only from 1.8 to 1.9 patients, because it shrinks or grows both trials together.</p>
+    <p>Each trial draws people one at a time, randomizes them in pairs and compares the two averages with a standard statistical test (Welch’s t-test, two-sided). Success means the drug group is better with p below 0.05. The same 400 sets of simulated people are used every time.</p>
+    <p>The bill sizes both trials for an 80% chance of success, using a standard formula (the normal approximation). The tests in the repository compare it with 4,000 simulated trials at each of four settings, and they agree within 3 percentage points.</p>
     <p>With a perfect test and a small effect, the model reproduces the sample size ratios in Table 1 of the FDA guidance: 4 times as many patients when half respond, 16 times when a quarter do.</p>
   </div>
   <div>
     <h2>Sources</h2>
     <ul>
-      <li><a href="https://pubmed.ncbi.nlm.nih.gov/15501951/">Simon and Maitournam, 2004</a>, on targeted against untargeted trials, counting patients randomised and patients screened (abstract). The formulas are in <a href="https://brb.nci.nih.gov/techreport/ENAR-2007.pdf">Simon’s slides at the National Cancer Institute</a>.</li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/15501951/">Simon and Maitournam, 2004</a>, on targeted against untargeted trials, counting patients randomized and patients screened (abstract). The formulas are in <a href="https://brb.nci.nih.gov/techreport/ENAR-2007.pdf">Simon’s slides at the National Cancer Institute</a>.</li>
       <li><a href="https://www.fda.gov/media/121320/download">FDA, 2019</a>, guidance on enrichment strategies. Table 1 is on page 11, and trials of test-positive patients only are on page 26.</li>
       <li><a href="https://pubmed.ncbi.nlm.nih.gov/32532786/">Moore and others, 2020</a>, estimated costs of 225 pivotal trials. The median was US$41,413 per patient.</li>
     </ul>
@@ -108,8 +122,8 @@
 </section>
 
 <footer>
-  <p>Concept piece I made on my own with Blank Bio in mind. Not affiliated with them.</p>
-  <p class="links"><a href="../index.html">All projects</a> <a href="https://github.com/bielsinho1/interactive-demos/tree/main/blank-bio">Source code</a> <a href="mailto:gabrielgdasneves@gmail.com">Email Gabriel Neves</a></p>
+  <p>By Gabriel Neves. Concept piece I made on my own with Blank Bio in mind. Not affiliated with them.</p>
+  <p class="links"><a href="../index.html">All projects</a> <a href="https://github.com/bielsinho1/interactive-demos/tree/main/blank-bio">Source code</a> <a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a></p>
 </footer>
 <script type="module" src="app.js"></script>
 </body>

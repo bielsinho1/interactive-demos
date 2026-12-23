@@ -6,6 +6,15 @@
 <meta name="robots" content="noindex, nofollow">
 <title>One hour to spend at the pharmacy counter</title>
 <meta name="description" content="Two people share one queue of refills, status calls, prior authorizations and clinical questions. Spend one hour a day on it and see which move gets a clinical question answered soonest.">
+<meta property="og:title" content="One hour to spend at the pharmacy counter">
+<meta property="og:description" content="Two people share one pharmacy queue. Spend one hour a day on it and see which move gets a clinical question answered soonest.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bielsinho1.github.io/interactive-demos/remedy/">
+<meta property="og:image" content="https://bielsinho1.github.io/interactive-demos/home/img/og-remedy.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('js')</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffab1f'/%3E%3Cpath d='M4 8h6v6H4zM12 8h16v6H12zM4 18h17v6H4z' fill='%230b3b2b'/%3E%3Cpath d='M23 18h5v6h-5z' fill='%231d4ed8'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -15,12 +24,13 @@
 <header class="top">
   <div class="wide">
     <h1>One hour to spend at the pharmacy counter</h1>
-    <p class="lede"><span id="who">Two people share</span> one queue. A clinical question waits in it behind refills, status calls and prior authorizations, for <strong><span id="base-mean">9.5</span> minutes on average</strong>. One in ten waits over <span id="base-p90">26</span>. You can spend one hour a day on the queue, or change who goes next.</p>
+    <noscript><p class="lede">The simulation needs JavaScript, so here is a picture of it. The text below still works.</p><img src="../home/img/remedy.webp" alt="One simulated day at the counter, drawn as rows of paper slips. Prior authorizations are the longest slips and clinical questions are blue."></noscript>
+    <p class="lede"><span id="who">Two people share</span> one queue. A clinical question, such as whether two drugs are safe together, waits <strong><span id="base-mean">9.5</span> minutes on average</strong>. One in ten waits over <span id="base-p90">26</span>. Ahead of it are refills, status calls asking if a prescription is ready, and prior authorizations, where an insurer has to approve a drug before it pays. <span class="needs">You can spend one hour a day on the queue, or change who goes next.</span></p>
   </div>
 </header>
 
 <main>
-<section class="wide day" aria-labelledby="day-h">
+<section class="wide day needs" aria-labelledby="day-h">
   <div class="day-head">
     <h2 id="day-h">One day of work, as paper</h2>
     <p id="day-cap">Each slip is one job and its length is the time it takes. A row holds the slips that arrived in that hour.</p>
@@ -29,21 +39,18 @@
   <ul class="key" id="key"></ul>
 </section>
 
-<section class="wide" aria-labelledby="moves-h">
+<section class="wide needs" aria-labelledby="moves-h">
   <div class="moves-head">
     <h2 id="moves-h">Pick the move you think shortens the question’s wait the most</h2>
     <p class="col-h">Average wait of a clinical question</p>
   </div>
+  <p id="verdict" class="verdict" aria-live="polite">Pick one of the last five rows to see its wait.</p>
   <form id="moves" class="moves" role="radiogroup" aria-labelledby="moves-h"></form>
-  <div class="ticks-row" aria-hidden="true"><div class="ticks" id="ticks"></div></div>
-  <div class="verdict">
-    <p id="verdict" aria-live="polite">Every strip of paper above is the same 60 minutes. The last move removes no work at all.</p>
-    <button type="button" id="all" class="btn">Show the wait for all five</button>
-  </div>
+  <div class="ticks-row"><div><button type="button" id="all" class="btn">Show the wait for all five</button></div><div class="ticks" id="ticks" aria-hidden="true"></div></div>
   <p class="note" id="bars-note">Dot: average over 1,000 simulated days. Bar: the daily average on the middle 80% of those days. The same days are replayed for every move. The number of slips taken off varies from day to day around the average shown.</p>
 </section>
 
-<section class="wide split" aria-labelledby="one-h">
+<section class="wide split needs" aria-labelledby="one-h">
   <div class="text">
     <h2 id="one-h">What one question waits behind</h2>
     <p id="one-text"></p>
@@ -56,28 +63,19 @@
   <div id="lanes" class="lanes"></div>
 </section>
 
-<section class="wide" aria-labelledby="pay-h">
+<section class="wide needs" id="pay-sec" aria-labelledby="pay-h" hidden>
   <div class="narrow">
-    <h2 id="pay-h">The rule helps the question. The hour helps everyone else.</h2>
+    <h2 id="pay-h">What each move does to everyone else</h2>
     <p id="pay-text"></p>
   </div>
   <div id="pay" class="pay"></div>
   <p class="note" id="pay-key"><span class="mk q"></span> a clinical question <span class="mk r"></span> everything else, average wait in minutes</p>
 </section>
 
-<section class="wide split" aria-labelledby="sq-h">
-  <div class="text">
-    <h2 id="sq-h">Why an hour of long slips weighs more</h2>
-    <p>Someone who arrives while a slip is being worked on has to wait for the rest of it. A long slip is more likely to be the one in progress, and it leaves more to wait for. Length counts twice, so the delay grows with the square of the handling time. Here each hour of work is drawn with every slip as a square.</p>
-    <p id="sq-text"></p>
-    <p class="note">The squares are the numerator of the <a href="https://kth.se/social/files/58ac4b9bf2765471d8f45ba1/lmg-v-17.pdf">Pollaczek-Khinchine formula</a> for the average wait in a queue with one server. The other part is how close the staff are to fully busy, and there every hour removed counts the same.</p>
-  </div>
-  <div id="squares" class="squares"></div>
-</section>
 
-<section class="wide" aria-labelledby="busy-h">
+<section class="wide needs" aria-labelledby="busy-h">
   <div class="narrow">
-    <h2 id="busy-h">How busy the day is changes the answer</h2>
+    <h2 id="busy-h">Quieter and busier days</h2>
     <p id="busy-text">Working out quieter and busier days.</p>
   </div>
   <div class="sweep">
@@ -89,9 +87,33 @@
   </div>
 </section>
 
-<section class="wide split" aria-labelledby="as-h">
+
+<section class="wide" aria-labelledby="lim-h">
+  <h2 id="lim-h">What the model leaves out</h2>
+  <div class="limits">
+    <p>Nobody is interrupted, gets tired or takes a break, and a slip is finished once it is started. A real prior authorization often stops and waits for the insurer. Splitting it into pieces would shorten its hold on the counter, and this model cannot show that.</p>
+    <p>It counts a removed job as gone. If a machine or another team takes the refills and sends some back, or someone has to check them, that time has to be subtracted from the hour.</p>
+    <p>Going first is free here. At a real counter somebody has to notice that the slip is a question.</p>
+    <p>All waits count the same. A question about a child’s dose and one about a vitamin are both one blue slip.</p>
+  </div>
+</section>
+
+<div class="folds">
+<details class="wide needs" id="sq">
+<summary>The queueing formula behind the wait, drawn as squares</summary>
+<div class="split">
   <div class="text">
-    <h2 id="as-h">The numbers behind the slips</h2>
+    <p>Someone who arrives while a slip is being worked on has to wait for the rest of it. A long slip is more likely to be the one in progress, and it leaves more to wait for. Length counts twice, so the delay grows with the square of the handling time. Here each hour of work is drawn with every slip as a square.</p>
+    <p id="sq-text"></p>
+    <p class="note">The squares are the numerator of the <a href="https://kth.se/social/files/58ac4b9bf2765471d8f45ba1/lmg-v-17.pdf">Pollaczek-Khinchine formula</a> for the average wait in a queue with one server. The other part is how close the staff are to fully busy, and there every hour removed counts the same.</p>
+  </div>
+  <div id="squares" class="squares"></div>
+</div>
+</details>
+<details class="wide needs" id="numbers">
+<summary>Change the job counts, minutes and number of people</summary>
+<div class="split">
+  <div class="text">
     <p>No public source gives this exact mix, so change what does not look like your pharmacy. The whole page is worked out again.</p>
     <p id="load-text"></p>
     <div class="presets">
@@ -110,32 +132,26 @@
     <p class="line"><input type="checkbox" id="rph"> <label for="rph">Only one of them may answer clinical questions</label></p>
     <p class="note" id="scenario" aria-live="polite"></p>
   </div>
-</section>
-
-<section class="wide split last" aria-labelledby="lim-h">
-  <div class="text">
-    <h2 id="lim-h">What the model leaves out</h2>
-    <p>Nobody is interrupted, gets tired or takes a break, and a slip is finished once it is started. A real prior authorization often stops and waits for an insurer. Splitting it into pieces would shorten its hold on the counter, and this model cannot show that.</p>
-    <p>It counts a removed job as gone. If a machine or another team takes the refills and sends some back, or someone has to check them, that time has to be subtracted from the hour.</p>
-    <p>Going first is free here. At a real counter somebody has to notice that the slip is a question.</p>
-    <p>All waits count the same. A question about a child’s dose and one about a vitamin are both one blue slip.</p>
-  </div>
-  <div class="src">
-    <h2>Where the numbers come from</h2>
-    <ul>
-      <li>Prior authorization, 15 minutes (standard deviation 5.6) in a pharmacy-run clinic and 64 minutes in usual-care clinics: <a href="https://escholarship.org/uc/item/7g45p183">Cutler and others, 2016</a>, 45 and 19 timed requests in one health system.</li>
-      <li>Clinical question, average 5 minutes with a long tail. Chosen so that two thirds take under 5 minutes, as in <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5832073/">a survey of 8,558 questions</a> at a medical center in Taiwan. The 4% that took over half an hour are mostly missing here.</li>
-      <li>Status call, 3 minutes. Hospital pharmacies report averages from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7153068/">1.3</a> to <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5506746/">3 minutes</a>. I found none for refill status calls.</li>
-      <li>My assumptions: 2 minutes for a refill, how much refills and calls vary (standard deviations of 50% and 70% of the average), the daily counts, and the two rushes, late morning and late afternoon.</li>
-    </ul>
-    <p>Arrivals are random, handling times follow a lognormal curve, and staff stay after closing until the last slip is done, so every wait is counted. The queue engine is tested against Erlang C, Pollaczek-Khinchine, the priority-queue formula and Little’s law in <a href="https://github.com/bielsinho1/interactive-demos/blob/main/test/remedy.test.mjs">the test file</a>.</p>
-  </div>
-</section>
+</div>
+</details>
+<details class="wide" id="sources">
+<summary>Sources, my assumptions and how the model was tested</summary>
+<div class="src">
+  <ul>
+    <li>Prior authorization, 15 minutes (standard deviation 5.6) in a pharmacy-run clinic and 64 minutes in usual-care clinics: <a href="https://escholarship.org/uc/item/7g45p183">Cutler and others, 2016</a>, 45 and 19 timed requests in one health system.</li>
+    <li>Clinical question, average 5 minutes with a long tail. Chosen so that two thirds take under 5 minutes, as in <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5832073/">a survey of 8,558 questions</a> at a medical center in Taiwan. The 4% that took over half an hour are mostly missing here.</li>
+    <li>Status call, 3 minutes. That is the high end of what I found, all for calls to hospital pharmacies. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5506746/">One hospital</a> measured 1.2 minutes on average, then 1.7 after a new system. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7153068/">Another</a> measured 1.3. The 3 minutes comes from an older study that the first one cites, which I have not read. I found no figure for refill status calls.</li>
+    <li>My assumptions: 2 minutes for a refill, how much refills and calls vary (standard deviations of 50% and 70% of the average), the daily counts, and the two rushes, late morning and late afternoon.</li>
+  </ul>
+  <p>Arrivals are random and handling times follow a lognormal curve, which has many short jobs and a few long ones. Staff stay after closing until the last slip is done, so every wait is counted. <a href="https://github.com/bielsinho1/interactive-demos/blob/main/test/remedy.test.mjs">The tests</a> compare the queue with three textbook formulas (Erlang C, Pollaczek-Khinchine and the one for priority queues) and with a second program that works the same days out another way.</p>
+</div>
+</details>
+</div>
 </main>
 
 <footer>
   <div class="wide foot">
-    <p>I’m Gabriel Neves. I work in a hospital pharmacy in Brasília and study data science. None of the numbers here come from that hospital.</p>
+    <p>By Gabriel Neves. I work in a hospital pharmacy in Brasília and study data science. None of the numbers here come from that hospital.</p>
     <p>Concept piece I made on my own with Remedy in mind. Not affiliated with them.</p>
     <p class="links"><a href="../index.html">All projects</a> <a href="mailto:gabrielgdasneves@gmail.com">gabrielgdasneves@gmail.com</a> <a href="https://github.com/bielsinho1/interactive-demos/tree/main/remedy">Source code</a></p>
   </div>

@@ -202,3 +202,25 @@ test('same seed, same morning; the summary adds up', () => {
   assert.ok(Math.abs(r.missed + r.urgentOpen + r.reached - 1) < 1e-9); assert.equal(r.hundred.length, 100);
   assert.ok(Math.abs(M.KINDS.reduce((a, k) => a + r.kinds[k], 0) - r.work) < 1e-9);
 });
+
+test('online form: every extra missed urgent note was a patient still open on paper, never one the nurse saw', () => {
+  let extra = 0;
+  for (let i = 1; i <= 3000; i++) {
+    const run = (process) => M.finish(M.start(M.shuffled(FAXES, i), { seed: i, process }));
+    const a = run('paper'), b = run('form');
+    for (const id of [6, 7, 11]) {
+      if (b.faxes[id].status === 'booked' && a.faxes[id].status !== 'booked') { extra++; assert.ok(!M.isSettled(a.faxes[id])); }
+      if (a.faxes[id].status === 'booked') assert.equal(b.faxes[id].status, 'booked');
+    }
+  }
+  assert.ok(extra > 100);
+});
+
+test('stopping after three faxes keeps the visitor decisions and credits the rest to the clerk', () => {
+  const s = M.next(M.start(FAXES, { seed: 233 }));
+  for (const a of ['book', 'return', 'nurse']) { M.act(s, a); M.next(s); }
+  M.finish(s); invariants(s);
+  assert.deepEqual(s.log.filter((l) => l.by === 'you').map((l) => l.action), ['book', 'return', 'nurse']);
+  assert.deepEqual(s.mistakes.filter((m) => m.by === 'you').map((m) => m.type), ['sent-away', 'nurse-not-needed']);
+  assert.equal(M.calledBy(s, 1), 'you'); assert.equal(M.calledBy(s, 14), 'clerk');
+});

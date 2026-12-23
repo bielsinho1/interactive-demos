@@ -166,3 +166,20 @@ test('Diff lists old and new values, and nothing for an identical record', () =>
   const all = M.cloneRecord(base); for (const s of M.SEQUENCE) all.limits[s.id + '.a'] = [2.02, 2.25];
   assert.equal(M.diff(base, all).length, 1);
 });
+
+/* ---------- signature ---------- */
+test('Digest: same recorded state gives the same digest, any recorded change gives another', async () => {
+  const chain = await M.append([], { at: 'a', who: 'w', field: 'f', old: 'o', new: 'n', reason: 'r', raw: 'h' });
+  const d = await M.recordDigest(base, T, chain);
+  assert.equal(await M.recordDigest(M.cloneRecord(base), M.acquire(SEED), chain), d);
+  const lim = M.cloneRecord(base); lim.limits['S1.a'] = [2.02, 2.3];
+  assert.notEqual(await M.recordDigest(lim, T, chain), d);
+  const lab = M.cloneRecord(base); lab.lab.carry = 0.001;
+  assert.notEqual(await M.recordDigest(lab, M.acquire(SEED, lab.lab), chain), d);
+  assert.notEqual(await M.recordDigest(base, T, [{ ...chain[0], reason: 'x' }]), d);
+});
+test('Only the latest of several overlapping jobs delivers, whatever order they finish in', async () => {
+  const got = [], run = M.latest((v, ms) => new Promise((r) => setTimeout(() => r(v), ms)), (v) => got.push(v));
+  assert.deepEqual(await Promise.all([run('old', 30), run('older', 5), run('new', 15)]), [false, false, true]);
+  assert.deepEqual(got, ['new']);
+});

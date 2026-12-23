@@ -6,16 +6,16 @@ Bayside Physio
 Beckett & Sons
 Bellwether Travel
 Birch Lane Vets
-Blackthorn Cycles
+Blackthorn Bikes
 Bramley Foods
-Bridgeport Marine
+Bridgeport Boats
 Calloway Legal
 Canning Clinic
 Cedar Fork Farms
 Chapel Hill Optics
-Clearwater Pools
+Marlpit Pools
 Coldbrook Dairy
-Copperfield Homes
+Copperhill Rugs
 Corran Freight
 Dalton Uniforms
 Delaney Roofing
@@ -30,15 +30,15 @@ Glenmore Farm
 Granby Hardware
 Greyfriars Books
 Halden Insurance
-Harbour Lane Spa
+Harbor Lane Spa
 Hartwell Lettings
 Hazel Bay Hotels
 Hollis Engines
 Ironbridge Tools
 Juniper Childcare
 Keating Plumbing
-Kestrel Security
-Kingsway Tyres
+Kestmoor Alarms
+Kingsmoor Tires
 Larkspur Bakery
 Lindqvist Design
 Linden Pharmacy
@@ -47,7 +47,7 @@ Maple School
 Marlowe Events
 Meridian Glass
 Millbrook Paper
-Moorland Outdoor
+Moorland Tents
 Northgate Gym
 Oakhurst Realty
 Old Quay Seafood
@@ -58,10 +58,10 @@ Quarry Stone
 Quill & Dunn
 Ravens Audio
 Redfern Logistics
-Ridgeway Solar
+Ridgecott Solar
 Rosario Coffee
 Rowan Care
-Saltmarsh Brewing
+Sedgemere Ales
 Sandoval Imports
 Selby Sofas
 Severn Boatyard
@@ -75,10 +75,10 @@ Thornbury Toys
 Tidewater Hire
 Underhill Media
 Vickers Lane Vets
-Walden Workshop
+Walden Tools
 Westerly Yachts
-Whitlock Archives
-Willow Homes
+Whitlock Frames
+Willmere Homes
 Winslow Textiles
 Woodrow Temps
 Yarrow Gardens

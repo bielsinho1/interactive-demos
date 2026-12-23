@@ -10,16 +10,17 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // price slider runs on a log scale from 0.5% to 5 patients
 const PRICE_LO = 0.005, PRICE_HI = 5;
-const toPrice = (v) => { const p = PRICE_LO * (PRICE_HI / PRICE_LO) ** (v / 100); return p < 0.1 ? Math.round(p * 200) / 200 : p < 1 ? Math.round(p * 100) / 100 : Math.round(p * 20) / 20; };
+const toPrice = (v) => { const p = PRICE_LO * (PRICE_HI / PRICE_LO) ** (v / 99); return p < 0.1 ? Math.round(p * 1000) / 1000 : p < 1 ? Math.round(p * 100) / 100 : Math.round(p * 20) / 20; };
 const fromPrice = (p) => (100 * Math.log(p / PRICE_LO)) / Math.log(PRICE_HI / PRICE_LO);
 
 const state = { act: 'trial', run: 0, seats: 60, prev: 0.35, sens: 0.9, spec: 0.9, kappa: 0, price: 0.05 };
 const spread = { trial: null, test: null, key: '' };
 
 /* ---------- words ---------- */
-const pct = (x) => `${Math.round(x * 100)}%`;
+// never rounds a share up to 100% or down to 0% when it is not
+const pct = (x) => `${x < 1 && x > 0.995 ? 99 : x > 0 && x < 0.005 ? 1 : Math.round(x * 100)}%`;
 const num = (x) => Math.round(x).toLocaleString('en-US');
-const pval = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(p < 0.0995 ? 3 : 2)}`);
+const pval = (p) => (p < 0.001 ? 'p\u00a0<\u00a00.001' : `p\u00a0=\u00a0${p.toFixed(p < 0.0995 ? 3 : 2)}`);
 const priceText = (p) => (p >= 0.995 ? `${+p.toFixed(2)} ${p.toFixed(2) === '1.00' ? 'patient' : 'patients'}` : `${+(p * 100).toFixed(1)}%`);
 const priceLong = (p) => (p >= 0.995 ? priceText(p) : `${priceText(p)} of a patient`);
 const beText = (v) => (v >= 0.995 ? `${v.toFixed(1)} patients` : `${v < 0.1 ? +(Math.max(0, v) * 100).toFixed(1) : Math.round(v * 100)}% of a patient`);
@@ -30,7 +31,7 @@ const rowOf = (s) => (s < 9 ? s : s * 0.88); // rows of large figures overlap, l
 let W = 0, H = 0, marks = new Map(), frame = 0, tween = null;
 
 function person(path, x, y, s, responder) {
-  // x is the centre, y is the ground under their feet, s the width of one standing place
+  // x is the center, y is the ground under their feet, s the width of one standing place
   if (s < 9) {
     const r = s * 0.42;
     if (responder) { path.moveTo(x + r, y - s / 2); path.arc(x, y - s / 2, r, 0, 7); }
@@ -199,12 +200,12 @@ function layBill(b) {
     { area: state.price, who: [...crowd(outR, 'out1', true), ...crowd(outN - outR, 'out0', false)] },
   ], y2);
   rules = [[0, y1 + barH + 1, W, 2], [0, y2 + barH + 1, W, 2]]; overRules = [];
-  const total = (end, y, cost, detail) => (W - end > 215
-    ? label(end + 14, y + barH / 2 - 24, `<b>${num(cost)} patients’ worth</b><br>${detail}`, 'total')
-    : W < 520 ? '' : label(W, y - 25, `${num(cost)} patients’ worth`, 'big', 'transform:translateX(-100%)'));
+  const total = (end, y, cost, detail) => (W - end > (W < 520 ? 212 : 250)
+    ? label(end + 14, y + barH / 2 - 24, `<b>Same cost as ${num(cost)} patients</b><br>${detail}`, 'total')
+    : W < 520 ? '' : label(W, y - 25, `same cost as ${num(cost)} patients`, 'big', 'transform:translateX(-100%)'));
   $('labels').innerHTML =
-    label(0, y1 - 25, `Take everyone: enrol ${num(b.all)}`, 'big') + total(end1, y1, b.costAll, 'and no tests') +
-    label(0, y2 - 25, `Test first: enrol ${num(b.enrolled)}, test ${num(b.tested)}`, 'big') +
+    label(0, y1 - 25, `Take everyone: enroll ${num(b.all)}`, 'big') + total(end1, y1, b.costAll, 'and no tests') +
+    label(0, y2 - 25, `Test first: enroll ${num(b.enrolled)}, test ${num(b.tested)}`, 'big') +
     total(end2, y2, b.costTest, `${num(b.enrolled)} enrolled, plus ${num(b.costTest - b.enrolled)} in tests`);
   return out;
 }
@@ -276,6 +277,7 @@ function drawSpread() {
   const me = spots.find((p) => p.run === state.run);
   const x0 = X(0);
   const right = me.x > w - 90;
+  const focused = box.contains(document.activeElement);
   box.innerHTML = `<svg class="trials" viewBox="0 0 ${w} ${h}" tabindex="0" role="slider" aria-label="Pick one of the 400 trials, from worst result to best" aria-valuemin="1" aria-valuemax="${RUNS}">
     <path d="${lost}" fill="var(--light)" stroke="var(--ink)" stroke-width="1"/><path d="${won}" fill="var(--ink)"/>${ghost}
     <rect x="0" y="${floorY}" width="${w}" height="2" fill="var(--ink)"/>
@@ -288,8 +290,9 @@ function drawSpread() {
   const svg = box.firstChild, ranked = [...spots].sort((a, b) => a.diff - b.diff);
   const place = ranked.findIndex((p) => p.run === state.run);
   svg.setAttribute('aria-valuenow', place + 1);
-  svg.setAttribute('aria-valuetext', `Drug arm ${me.diff.toFixed(2)} better, ${me.won ? 'succeeds' : 'fails'}`);
-  const jump = (i) => { state.run = ranked[Math.min(RUNS - 1, Math.max(0, i))].run; render(); box.firstChild.focus({ preventScroll: true }); };
+  svg.setAttribute('aria-valuetext', `Trial ${place + 1} of ${RUNS}. Drug group ${Math.abs(me.diff).toFixed(2)} ${me.diff < 0 ? 'worse' : 'better'} than placebo, ${me.won ? 'succeeds' : 'fails'}`);
+  if (focused) svg.focus({ preventScroll: true });
+  const jump = (i) => { state.run = ranked[Math.min(RUNS - 1, Math.max(0, i))].run; render(); };
   svg.onkeydown = (e) => {
     const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 20, PageDown: -20, Home: -RUNS, End: RUNS }[e.key];
     if (d) { e.preventDefault(); jump(place + d); }
@@ -315,7 +318,8 @@ function drawMap(b) {
   const px = X(state.prev), py = Y(state.price);
   const yTicks = [[0.01, '1%'], [0.1, '10%'], [1, '100%']], xTicks = [0.1, 0.3, 0.5, 0.7, 0.9];
   const roomBelow = B - Y(best[1]), roomAbove = Y(bill({ ...state, prev: 0.85 }).breakEven) - T;
-  box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Map of test price against share of responders. Testing first is cheaper below the break-even line. At ${pct(state.prev)} responders the line sits at ${beText(b.breakEven)}.">
+  const focused = box.contains(document.activeElement);
+  box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Map of test price against share of responders. Testing first is cheaper below the break-even line. At ${pct(state.prev)} responders the line sits at ${beText(b.breakEven)}.">
     <rect x="${L}" y="${T}" width="${R - L}" height="${B - T}" fill="var(--blue)"/>
     <path d="${d}L${R} ${B}L${L} ${B}Z" fill="var(--light)"/>
     <path d="${d}" fill="none" stroke="var(--ink)" stroke-width="3"/>
@@ -325,14 +329,23 @@ function drawMap(b) {
     <text x="0" y="14">test price, % of a patient</text>
     ${roomAbove > 30 ? `<text class="strong" x="${R - 10}" y="${T + 23}" text-anchor="end" style="fill:#fff">Take everyone</text>` : ''}
     ${roomBelow > 40 ? `<text class="strong" x="${L + 12}" y="${B - 12}">Test first</text>` : ''}
-    <g class="handle"><circle cx="${px}" cy="${py}" r="24" fill="transparent"/><circle cx="${px}" cy="${py}" r="10" fill="var(--sun)" stroke="var(--ink)" stroke-width="3"/></g>
+    <g class="handle" tabindex="0" role="slider" aria-label="Point on the map. Left and right change responders, up and down change the test price." aria-valuemin="10" aria-valuemax="90" aria-valuenow="${Math.round(state.prev * 100)}" aria-valuetext="${pct(state.prev)} responders, test price ${priceLong(state.price)}. ${HEAD[verdict(b)]}"><circle cx="${px}" cy="${py}" r="24" fill="transparent"/><circle cx="${px}" cy="${py}" r="10" fill="var(--sun)" stroke="var(--ink)" stroke-width="3"/></g>
   </svg>`;
+  if (focused) box.querySelector('.handle').focus({ preventScroll: true });
   mapInv = (cx, cy) => {
-    const r = box.getBoundingClientRect(), p = 0.1 + ((cx - r.left - L) / (R - L)) * 0.8, v = ((B - (cy - r.top)) / (B - T)) * 100;
+    const r = box.getBoundingClientRect(), p = 0.1 + ((cx - r.left - L) / (R - L)) * 0.8, v = ((B - (cy - r.top)) / (B - T)) * 99;
     $('prev').value = Math.round(p * 100); $('price').value = Math.round(v);
     read();
   };
 }
+$('plot').addEventListener('keydown', (e) => {
+  if (state.act !== 'bill') return;
+  const step = { ArrowLeft: ['prev', -1], ArrowRight: ['prev', 1], ArrowUp: ['price', 1], ArrowDown: ['price', -1], PageUp: ['price', 10], PageDown: ['price', -10], Home: ['prev', -90], End: ['prev', 90] }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  $(step[0]).value = +$(step[0]).value + step[1];
+  read();
+});
 let mapInv = null, dragging = false;
 $('plot').addEventListener('pointerdown', (e) => {
   if (state.act !== 'bill') return;
@@ -347,6 +360,7 @@ for (const ev of ['pointerup', 'pointercancel']) $('plot').addEventListener(ev, 
 
 /* ---------- sentences ---------- */
 let current = null;
+const HEAD = { test: 'Test first.', skip: 'Do not bother testing.', close: 'Too close to call.' };
 function words() {
   const s = state, say = $('say'), after = $('after');
   const helps = s.kappa === 0 ? 'nothing' : `${pct(s.kappa)} of that`;
@@ -355,35 +369,53 @@ function words() {
     const gap = `${Math.abs(t.diff).toFixed(2)}`;
     const result = t.won ? `<span class="out won">This trial succeeds</span>` : `<span class="out">This trial fails</span>`;
     if (s.act === 'trial') {
-      const why = t.won ? `Luck alone rarely does that (${pval(t.p)}).` : t.diff <= 0 ? `The drug looks no better at all.` : `Luck alone could do that (${pval(t.p)}).`;
-      say.innerHTML = `<p><b>${s.seats}</b> patients, half of them on the drug. They ended up <b>${gap}</b> ${t.diff >= 0 ? 'better' : 'worse'} than the placebo group. ${why} ${result}</p>
+      const why = t.won ? `Luck alone would rarely make a gap that big (${pval(t.p)}).`
+        : t.diff <= 0 ? 'The drug looks no better at all.' : `Luck alone makes a gap that big too often to rule it out (${pval(t.p)}, and success needs p below 0.05).`;
+      say.innerHTML = `<p><b>${s.seats}</b> patients, half on the drug and half on a placebo, an inactive copy. The drug group did <b>${gap}</b> ${t.diff >= 0 ? 'better' : 'worse'}. ${why} ${result}</p>
         <p>Same drug, same plan, new patients each time. It succeeds in <b>${base}</b> of 400 trials.</p>`;
-      after.innerHTML = `<p>Every trial here tests a drug that works. ${pct(s.prev)} of the people who walk in are responders, and the drug adds 0.9 standard deviations to their outcome. The others gain ${helps}, so the average benefit shrinks to ${(DELTA * (s.prev + (1 - s.prev) * s.kappa)).toFixed(2)} and gets lost in ordinary variation between patients.</p>
-        <p>More patients would show it. At these settings a trial open to everyone needs ${num(bill(s).all)} of them to succeed four times in five.</p>`;
+      const need = bill(s).all, enough = s.seats >= need, avg = (DELTA * (s.prev + (1 - s.prev) * s.kappa)).toFixed(2);
+      const spreadOut = s.kappa === 1 ? `Here everyone gains the full 0.9, so nothing dilutes the result.`
+        : `The others gain ${helps}, so the average benefit across everyone is ${avg}.`;
+      after.innerHTML = `<p>Every trial here tests a drug that works. ${pct(s.prev)} of the people who walk in are responders, meaning the drug helps them. It improves their score by 0.9 standard deviations, where one standard deviation is the usual spread between patients. ${spreadOut} ${enough ? 'A trial this size can usually see that.' : 'In a trial this size, ordinary differences between patients can hide that.'}</p>
+        <p>${enough ? `This trial is big enough. At these settings ${num(need)} patients would succeed four times in five, and it has ${s.seats}.` : `More patients would show it. At these settings a trial open to everyone needs ${num(need)} of them to succeed four times in five.`}</p>`;
     } else {
       const d = testAtDoor(s.prev, s.sens, s.spec);
-      say.innerHTML = `<p>A test at the door. It took <b>${num(t.tested)}</b> people to fill <b>${s.seats}</b> places, and ${pct(t.people.filter((p) => p.enters && p.responder).length / s.seats)} of those let in are responders. ${result}</p>
+      say.innerHTML = `<p>People take a screening test before they can enroll. It took <b>${num(t.tested)}</b> people at the door to fill <b>${s.seats}</b> places, and ${pct(t.people.filter((p) => p.enters && p.responder).length / s.seats)} of those let in are responders. ${result}</p>
         <p>With the test, <b>${tested}</b> of 400 trials succeed. Without it, <b>${base}</b> did.</p>`;
-      after.innerHTML = `<p>A positive result means less when responders are rare. At ${pct(s.prev)} responders, ${pct(d.ppv)} of positives are responders on average. If only 10% responded, that would be ${pct(testAtDoor(0.1, s.sens, s.spec).ppv)}.</p>
-        <p>Each place filled takes about ${(1 / d.positive).toFixed(1)} people tested. The extra people are easy to miss, because the published trial reports the ones who got in.</p>`;
+      const useless = d.positive > 0 && Math.abs(s.sens + s.spec - 1) < 1e-9, ref = s.prev > 0.1 ? 0.1 : 0.35;
+      const meaning = useless ? `This test does no better than a coin toss. ${pct(d.ppv)} of the people it lets in are responders, the same share as at the door.`
+        : s.spec === 1 ? 'This test never lets anyone in by mistake, so every positive result is a responder, however rare responders are.'
+        : `How far to trust a positive result depends on how common responders are. At ${pct(s.prev)} responders, ${pct(d.ppv)} of the people who test positive are responders on average. At ${pct(ref)}, that would be ${pct(testAtDoor(ref, s.sens, s.spec).ppv)} with the same test.`;
+      after.innerHTML = `<p>${meaning}</p>
+        <p>Each place filled takes about ${(1 / d.positive).toFixed(1)} people tested. The size of the trial alone does not show that work.</p>`;
     }
   } else {
     const b = current, v = verdict(b), be = b.breakEven;
-    const head = { test: 'Test first.', skip: 'Do not bother testing.', close: 'Too close to call.' }[v];
+    const head = HEAD[v], useless = Math.abs(s.sens + s.spec - 1) < 1e-9;
     const price = beText(be).replace(/^\S+/, '<b>$&</b>');
     const line = be <= 0.0005 ? 'No price would make this test worth buying.'
       : v === 'test' ? `The test could cost up to ${price} each before that changed.`
       : v === 'skip' ? `It would pay only below ${price} per test.`
       : `The break-even price is ${price}.`;
-    say.innerHTML = `<p><span class="out ${v === 'skip' ? 'won' : ''}">${head}</span> The tested trial costs as much as <b>${num(b.costTest)}</b> patients. Taking everyone costs <b>${num(b.costAll)}</b>, for the same 80% chance of success.</p><p>${line}</p>`;
+    say.innerHTML = `<p><span class="out ${v === 'skip' ? 'won' : ''}">${head}</span> Testing first costs the same as enrolling <b>${num(b.costTest)}</b> patients. Taking everyone means enrolling <b>${num(b.costAll)}</b>, for the same 80% chance of success.</p><p>${line}</p>`;
     const speed = b.tested / b.all;
     const wait = Math.abs(speed - 1) < 0.05 ? 'about the same number of people at the door' : speed < 1 ? `${pct(1 - speed)} fewer people at the door, so it fills sooner` : `${speed >= 2 ? `${speed.toFixed(1)} times as many` : `${pct(speed - 1)} more`} people at the door, so it takes longer to fill`;
-    const alt = s.kappa === 0 ? 0.5 : 0, altBe = bill({ ...s, kappa: alt }).breakEven;
-    after.innerHTML = `<p>If people arrive at the same rate, testing first needs ${wait}. ${b.margin > 0 ? `It saves ${num(b.margin)} patients’ worth, and that has to cover developing and validating the test, which this bill leaves out.` : `It costs ${num(-b.margin)} patients’ worth more, before anyone pays to develop the test.`}</p>
-      <p>${be <= 0.0005 ? (s.kappa > 0.99 ? 'Everyone benefits equally here, so there is nobody to filter out.' : 'This test does no better than a coin toss, so it filters nobody out.')
-        : s.kappa === 0 ? `Drag the point left. Rarer responders mean more tests per patient, yet a decent test pays better, because the trial open to everyone grows even faster. Then give the others half the benefit. That pattern breaks, and the break-even price at ${pct(s.prev)} responders falls to ${beText(altBe)}.`
-        : `The others gain something too, so turning them away wastes some of what the drug does. If they gained nothing, the break-even price here would be ${beText(altBe)}.`}</p>
-      <p>The tested trial says nothing about the ${pct(1 - b.door.positive)} of people who test negative. ${b.missed >= 0.5 ? `About ${num(b.missed)} of the ${num(b.tested - b.enrolled)} turned away were responders.` : 'This test misses almost no responders.'} ${s.kappa > 0 ? 'The others would have gained too, and nobody would know.' : 'If the others gained something too, nobody would know.'} FDA guidance says such trials should generally be limited to situations where information about these people is not needed or not feasible to get.</p>`;
+    const altBe = bill({ ...s, kappa: s.kappa === 0 ? 0.5 : 0 }).breakEven;
+    const m = Math.round(Math.abs(b.margin)), many = `${num(m)} ${m === 1 ? 'patient' : 'patients'}`;
+    const money = m === 0 ? 'The two bills are equal before anyone pays to develop the test.'
+      : b.margin > 0 ? `It saves the cost of enrolling ${many}. Developing and validating the test, which this bill leaves out, has to cost less than that.`
+      : `Testing adds the cost of enrolling ${num(m)} more ${m === 1 ? 'patient' : 'patients'}, before anyone pays to develop the test.`;
+    const rarest = bill({ ...s, prev: 0.1 }).breakEven, mixed = bill({ ...s, prev: 0.1, kappa: 0.5 }).breakEven;
+    let lesson;
+    if (s.kappa === 1) lesson = 'Everyone benefits equally here, so there is nobody to filter out.';
+    else if (useless) lesson = 'This test does no better than a coin toss, so it lets in the same mix of people that came to the door.';
+    else if (be <= 0.0005) lesson = 'This test does pick out responders a little better than chance. The gain is too small to pay for any testing.';
+    else if (s.kappa > 0) lesson = `The others gain something too, so turning them away wastes some of what the drug does. If they gained nothing, the break-even price here would be ${beText(altBe)}.`;
+    else if (s.prev > 0.1 && rarest > be * 1.05) lesson = `Drag the point left. Rarer responders mean more tests per patient, yet this test is worth more there, because the trial open to everyone grows even faster. Now give the others half the benefit. The break-even price at ${pct(s.prev)} responders falls to ${beText(altBe)}, and at 10% it falls from ${beText(rarest)} to ${beText(mixed)}.`;
+    else lesson = `If the others got half the benefit, the break-even price here would fall to ${beText(altBe)}.`;
+    after.innerHTML = `<p>If people arrive at the same rate, testing first needs ${wait}. ${money}</p>
+      <p>${lesson}</p>
+      <p>The tested trial says nothing about the ${pct(1 - b.door.positive)} of people who test negative. ${b.missed >= 0.5 ? `About ${num(b.missed)} of the ${num(b.tested - b.enrolled)} turned away were responders.` : (s.sens === 1 ? 'This test misses no responders.' : 'Hardly any of those turned away are responders.')} ${s.kappa > 0 ? 'The others turned away would have gained too, and this trial could not show it.' : 'If the others gained something too, this trial could not show it.'} FDA guidance says such trials should generally be limited to situations where information about these people is not needed or not feasible to get.</p>`;
   }
 }
 
@@ -396,14 +428,15 @@ function render(instant = false) {
   for (const el of piece.querySelectorAll('[data-show]')) el.hidden = !el.dataset.show.split(' ').includes(s.act);
   for (const el of piece.querySelectorAll('[data-go]')) el.dataset.go === s.act ? el.setAttribute('aria-current', 'step') : el.removeAttribute('aria-current');
   $('next').textContent = NEXT[s.act][1];
+  $('flip').textContent = flipped() ? 'Return to the starting case' : 'See a case where testing loses';
   $('seatsOut').textContent = s.seats; $('prevOut').textContent = pct(s.prev); $('sensOut').textContent = pct(s.sens); $('specOut').textContent = pct(s.spec);
   $('kappaOut').textContent = s.kappa ? pct(s.kappa) : 'none'; $('priceOut').textContent = priceText(s.price);
-  $('priceNote').textContent = `${s.price < 0.995 ? 'Of the cost of one enrolled patient. ' : ''}About US$${num(Math.round(s.price * PATIENT_COST / (s.price < 0.05 ? 10 : 100)) * (s.price < 0.05 ? 10 : 100))} at the 2020 median estimate.`;
+  $('priceNote').textContent = `${s.price < 0.995 ? 'Share of the cost of one enrolled patient. ' : ''}About US$${num(Math.round(s.price * PATIENT_COST / (s.price < 0.05 ? 10 : 100)) * (s.price < 0.05 ? 10 : 100))} at a 2020 median estimate. The 5% this page starts with is my assumption.`;
   $('prev').setAttribute('aria-valuetext', pct(s.prev)); $('price').setAttribute('aria-valuetext', priceLong(s.price));
   $('kappa').setAttribute('aria-valuetext', `${pct(s.kappa)} of the responders' benefit`);
   $('othersKey').textContent = s.kappa ? `Everyone else, ${pct(s.kappa)} of that benefit` : 'Everyone else, it does nothing';
   $('scale').textContent = s.act === 'bill' ? 'Size shows cost. Those on the right only took a test.' : '';
-  $('sidehead').textContent = { trial: '400 trials of this drug. Dark ones succeed. Pick any to see its patients.', test: 'The same 400 trials with the test. The dashed line is without it.', bill: 'Drag the point. The line is where both cost the same.' }[s.act];
+  $('sidehead').textContent = { trial: '400 trials of this drug. Dark ones succeed. Pick any to see its patients.', test: '400 trials with the test. Dark ones succeed. The dashed line is without it.', bill: 'Drag the point. The line is where both cost the same.' }[s.act];
 
   W = floor.clientWidth; H = floor.clientHeight;
   const dpr = Math.min(3, devicePixelRatio || 1);
@@ -421,6 +454,11 @@ function render(instant = false) {
   moveTo(targets, instant);
   if (s.act === 'bill' || spread.trial) words();
 }
+
+// a costly test, a common marker, and a drug that also does the others some good
+const LOSES = { prev: 80, price: 56, kappa: 50 }, START = { prev: 35, price: 33, kappa: 0 };
+const flipped = () => Object.entries(LOSES).every(([k, v]) => +$(k).value === v);
+$('flip').addEventListener('click', () => { for (const [k, v] of Object.entries(flipped() ? START : LOSES)) $(k).value = v; read(); });
 
 let queued = 0, quick = false;
 function schedule(instant) { quick = instant; if (!queued) queued = requestAnimationFrame(() => { queued = 0; render(quick); }); }

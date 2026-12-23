@@ -137,3 +137,12 @@ test('same seed, same trial; people keep their identity when controls move', () 
   const a = M.runTrial(9, base, false, true).people, b = M.runTrial(9, base, true, true).people;
   a.forEach((p, i) => assert.equal(p.responder, b[i].responder));
 });
+
+test('the verdict never contradicts the break-even price', () => {
+  for (let prev = 0.1; prev < 0.91; prev += 0.1) for (const sens of [0.5, 0.7, 0.9, 1]) for (const spec of [0.5, 0.55, 0.9, 1])
+    for (const kappa of [0, 0.5, 0.95, 1]) for (const price of [0.005, 0.05, 0.25, 1, 5]) {
+      const b = M.bill({ prev, sens, spec, kappa, price }), v = M.verdict(b);
+      if (v === 'test') assert.ok(price < b.breakEven);
+      if (v === 'skip') assert.ok(price >= b.breakEven);
+    }
+});
